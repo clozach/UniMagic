@@ -1,0 +1,320 @@
+{
+  "shape": {
+    "brim": 1.78,
+    "thickness": 0.075,
+    "hem": 0.07,
+    "brimLift": 0.34,
+    "liftPower": 2.4,
+    "brimWave": 0.28,
+    "brimWobble": 0.05,
+    "drop": 0.16,
+    "length": 4.5,
+    "bend": 105,
+    "bendFrom": 0.22,
+    "bendTo": 0.72,
+    "curl": 150,
+    "curlPower": 8,
+    "taperReach": 1,
+    "taperPower": 1.35,
+    "bulge": 0.08,
+    "tip": 0.03,
+    "crease": 0.1,
+    "creases": 3,
+    "creaseTwist": 5,
+    "creaseFrom": 0.25,
+    "waves": [
+      {
+        "lobes": 2,
+        "share": 0.65,
+        "phase": 0.4
+      },
+      {
+        "lobes": 3,
+        "share": 0.35,
+        "phase": 2.1
+      }
+    ],
+    "wobbleLobes": 3,
+    "wobblePhase": 0.7,
+    "samples": [
+      0.08,
+      0.2,
+      0.32,
+      0.44,
+      0.56,
+      0.68,
+      0.8,
+      0.9,
+      0.96
+    ],
+    "bead": {
+      "rise": 1.4,
+      "crest": 0.9,
+      "reach": 1.1,
+      "tuck": 0.4,
+      "under": 0.2
+    }
+  },
+  "mesh": {
+    "coneColumns": 72,
+    "coneRows": 104,
+    "brimColumns": 104,
+    "brimRows": 44,
+    "liningColumns": 48,
+    "liningRows": 64,
+    "ropeColumns": 200,
+    "ropeRows": 10,
+    "spineSteps": 240,
+    "smoothing": 4
+  },
+  "ropes": {
+    "at": {
+      "upper": 0.09,
+      "lower": 0.2
+    },
+    "pipe": 0.05,
+    "strands": 3,
+    "twists": 36,
+    "bulge": 0.2,
+    "colour": "hatRope",
+    "roughness": 0.5,
+    "glow": 0.2,
+    "sink": 0.4
+  },
+  "felt": {
+    "cone": "hatGraphite",
+    "deep": "hatGraphiteDeep",
+    "brimTop": "hatPewter",
+    "brimEdge": "hatGraphite",
+    "brimUnder": "hatGraphiteDeep",
+    "roughness": 0.78,
+    "threadRoughness": 0.5,
+    "shineRoughness": 0.42,
+    "threadGlow": 0.45,
+    "bump": 2.2,
+    "flat": 0.5,
+    "raised": 0.9,
+    "hatching": {
+      "count": 30000,
+      "alpha": 0.22,
+      "angle": 62,
+      "spread": 14,
+      "lightShare": 0.55,
+      "coneShare": 1,
+      "brimShare": 0.5,
+      "length": {
+        "low": 6,
+        "high": 22
+      },
+      "width": {
+        "low": 0.6,
+        "high": 1.5
+      }
+    },
+    "mottle": {
+      "count": 900,
+      "size": 60,
+      "alpha": 0.06,
+      "lightShare": 0.5,
+      "spread": {
+        "low": 0.5,
+        "high": 1.5
+      },
+      "stretch": {
+        "low": 0.6,
+        "high": 1.6
+      }
+    }
+  },
+  "motif": {
+    "points": 4,
+    "pinch": 0.22,
+    "eightPoints": 8,
+    "eightPinch": 0.26,
+    "eightShort": 0.52,
+    "slender": 0.18,
+    "even": 1.0,
+    "moonTurn": 0.5,
+    "bite": {
+      "shift": 0.55,
+      "drop": 0.75,
+      "size": 1.75
+    },
+    "swirl": {
+      "rise": 0.22,
+      "turns": 0.85,
+      "curl": 0.28,
+      "tighten": 0.6
+    }
+  },
+  "art": {
+    "pixels": 2048,
+    "anisotropy": 8,
+    "thread": "hatSilverDim",
+    "shine": "hatSilver",
+    "band": "hatGraphiteDeep",
+    "stars": 40,
+    "moons": 6,
+    "starLow": 0.09,
+    "starHigh": 0.2,
+    "moonSize": 0.26,
+    "bandMarks": 18,
+    "bandRhythm": [
+      "star",
+      "dot",
+      "moon",
+      "dot"
+    ],
+    "bandStar": 0.13,
+    "stitchDash": 0.045,
+    "stitchWidth": 0.016,
+    "stitchGap": 0.07,
+    "brimMarks": 12,
+    "brimRhythm": [
+      "star",
+      "swirl"
+    ],
+    "brimStar": 0.17,
+    "swirl": 0.3,
+    "swirlWidth": 0.032,
+    "seams": 2,
+    "seamSlant": 0.22,
+    "bandDot": 0.35,
+    "bandMoon": 0.8,
+    "below": 0.04,
+    "seamStart": 0.1,
+    "seamEnd": 0.92,
+    "starsTo": 0.78,
+    "shineShare": 0.6,
+    "eightShare": 0.45,
+    "lean": 0.4,
+    "moonLean": 0.6,
+    "stitchInner": 0.165,
+    "stitchOuter": 0.042,
+    "stitchUnder": 0.056,
+    "edgeFrom": 0.55
+  },
+  "night": {
+    "rim": "nightGlow",
+    "rimPower": 4.0,
+    "rimLevel": 0.32,
+    "emissive": 0.9
+  },
+  "mouth": {
+    "glow": "glow",
+    "haze": [
+      {
+        "depth": 0.3,
+        "radius": 0.65,
+        "level": 2.4
+      },
+      {
+        "depth": 0.3,
+        "radius": 0.4,
+        "level": 4.2
+      }
+    ],
+    "hazePixels": 256,
+    "hazeSoftness": 4.5,
+    "warmth": 0.025,
+    "warmthReach": 1.4,
+    "light": 20,
+    "lightAngle": 170,
+    "lining": "hatLining",
+    "liningDark": "black",
+    "liningStars": [
+      "hatSilver",
+      "glow"
+    ],
+    "liningStarCount": 520,
+    "liningStar": 0.045,
+    "liningPixels": 1024,
+    "liningFade": 0.42,
+    "warmthBoost": 3,
+    "fadeNear": 0.25,
+    "fadeFar": 1.0,
+    "saturation": 2.2,
+    "starFade": 0.55,
+    "liningStarLow": 0.5,
+    "liningStarHigh": 1.4,
+    "liningLean": 0.3
+  },
+  "twinkle": {
+    "stars": [
+      {
+        "colour": "hatSilver",
+        "angle": -120
+      },
+      {
+        "colour": "glow",
+        "angle": -60
+      },
+      {
+        "colour": "hatSilver",
+        "angle": 0
+      },
+      {
+        "colour": "glow",
+        "angle": 60
+      }
+    ],
+    "across": 0.55,
+    "size": 0.14,
+    "depth": 0.02,
+    "period": 1.6,
+    "flash": 0.4,
+    "rest": 0.75,
+    "peak": 1.45,
+    "dim": 0.6,
+    "bright": 1.6,
+    "spin": 0.5,
+    "lift": 0.012,
+    "chamfer": 0.33
+  },
+  "puff": [
+    {
+      "at": 0.0,
+      "value": 1.0
+    },
+    {
+      "at": 0.07,
+      "value": 0.92
+    },
+    {
+      "at": 0.19,
+      "value": 1.04
+    },
+    {
+      "at": 0.35,
+      "value": 1.0
+    }
+  ],
+  "puffPower": 3,
+  "tunnel": {
+    "length": 10,
+    "columns": 64,
+    "rows": 90,
+    "pixels": 1024,
+    "stars": 900,
+    "warmReach": 2.2,
+    "warmth": 0.15,
+    "fadeFrom": 0.45,
+    "rimPipe": 0.085,
+    "rimPixels": 512,
+    "rimLight": "hatRope",
+    "rimDark": "hatGraphiteDeep",
+    "rimFacing": 135,
+    "warm": "marigold",
+    "rimBulge": 0.06,
+    "rimStrandShade": 0.3
+  },
+  "seeds": {
+    "coneFibres": 11,
+    "brimFibres": 13,
+    "coneMottle": 17,
+    "brimMottle": 19,
+    "coneStars": 23,
+    "lining": 29,
+    "tunnel": 31
+  }
+}

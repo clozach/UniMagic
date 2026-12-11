@@ -1,0 +1,905 @@
+{
+  "seconds": 26.8427,
+  "ends": {
+    "hop": "tip",
+    "after": 0.08,
+    "slack": 0.001
+  },
+  "rail": {
+    "x": 0,
+    "y": 1.2,
+    "pitch": 0,
+    "stops": [
+      {
+        "at": 0.0,
+        "z": 0.0,
+        "speed": 0.6,
+        "focus": 8
+      },
+      {
+        "at": 1.4,
+        "z": -3.0,
+        "speed": 1.0,
+        "focus": 5.0
+      },
+      {
+        "at": 2.0,
+        "z": -3.5,
+        "speed": 0.6,
+        "focus": 4.5
+      },
+      {
+        "at": 4.3,
+        "z": -4.5,
+        "speed": 0.5,
+        "focus": 3.5
+      },
+      {
+        "at": 6.3,
+        "z": -8.6,
+        "speed": 0.45,
+        "focus": 4.4
+      },
+      {
+        "at": 10.03,
+        "z": -9.85,
+        "speed": 0.4,
+        "focus": 3.2
+      },
+      {
+        "at": 11.48,
+        "z": -11.6,
+        "speed": 0.5,
+        "focus": 4.4
+      },
+      {
+        "at": 13.88,
+        "z": -12.75,
+        "speed": 0.5,
+        "focus": 3.3
+      },
+      {
+        "at": 14.98,
+        "z": -14.5,
+        "speed": 0.45,
+        "focus": 4.8
+      },
+      {
+        "at": 17.58,
+        "z": -15.4,
+        "speed": 0.4,
+        "focus": 3.9
+      },
+      {
+        "at": 18.9627,
+        "z": -24.0,
+        "speed": 1.3,
+        "focus": 13,
+        "tied": {
+          "lands": {
+            "hop": "rise"
+          }
+        }
+      },
+      {
+        "at": 25.6627,
+        "z": -30.4,
+        "speed": 1.0,
+        "focus": 7.5,
+        "tied": {
+          "leaves": {
+            "hop": "tip"
+          }
+        }
+      },
+      {
+        "at": 26.8427,
+        "z": -41.0,
+        "speed": 0.6,
+        "focus": 2,
+        "tied": {
+          "ends": {}
+        }
+      }
+    ]
+  },
+  "night": {
+    "lands": "rise",
+    "delay": -0.55,
+    "over": 0.6,
+    "power": 2
+  },
+  "veil": {
+    "opens": 0.4,
+    "closes": 0.45,
+    "power": 3
+  },
+  "beats": {
+    "journey": {
+      "power": 2.4,
+      "brimOvershoot": 1.7,
+      "glow": {
+        "day": 0.8,
+        "flare": 1.8,
+        "night": 1.3,
+        "lands": "rise",
+        "rise": 0.15,
+        "settle": 0.65,
+        "power": 3
+      },
+      "puffs": [
+        {
+          "when": "browse.tile"
+        },
+        {
+          "lands": "teach"
+        },
+        {
+          "when": "teach.learned"
+        },
+        {
+          "when": "teach.found"
+        },
+        {
+          "lands": "typing"
+        },
+        {
+          "when": "typing.inserted"
+        },
+        {
+          "lands": "mac"
+        },
+        {
+          "leaves": "rise"
+        },
+        {
+          "lands": "rise"
+        }
+      ],
+      "hops": [
+        {
+          "name": "button",
+          "when": "browse.row",
+          "delay": 0.2,
+          "over": 0.3,
+          "place": {
+            "anchor": "browse.hat",
+            "out": 0.12
+          },
+          "brim": 0.26,
+          "lean": 14,
+          "roll": 0,
+          "yaw": -25,
+          "path": {
+            "arc": 0
+          }
+        },
+        {
+          "name": "teach",
+          "when": "browse.copied",
+          "delay": 0.3,
+          "over": 0.8,
+          "place": [
+            -0.32,
+            0.72,
+            -13.35
+          ],
+          "brim": 0.5,
+          "lean": 14,
+          "roll": -8,
+          "yaw": 12,
+          "path": {
+            "via": [
+              -0.7,
+              1.84,
+              -7.2
+            ]
+          }
+        },
+        {
+          "name": "typing",
+          "when": "teach.found",
+          "delay": 1.1,
+          "over": 0.6,
+          "place": [
+            0.3,
+            0.72,
+            -16.35
+          ],
+          "brim": 0.55,
+          "lean": 14,
+          "roll": 8,
+          "yaw": -12,
+          "path": {
+            "arc": 0.35
+          }
+        },
+        {
+          "name": "mac",
+          "when": "typing.inserted",
+          "delay": 0.45,
+          "over": 0.6,
+          "place": [
+            -0.8,
+            0.9,
+            -18.5
+          ],
+          "brim": 0.6,
+          "lean": 18,
+          "roll": 0,
+          "yaw": 0,
+          "path": {
+            "arc": 0.35
+          }
+        },
+        {
+          "name": "rise",
+          "when": {
+            "lands": "mac"
+          },
+          "delay": 2.93,
+          "over": 1.25,
+          "place": [
+            0,
+            2.25,
+            -41
+          ],
+          "brim": 3.4,
+          "lean": 20,
+          "roll": -6,
+          "yaw": 0,
+          "path": {
+            "via": [
+              0.3,
+              2.4,
+              -30
+            ]
+          }
+        },
+        {
+          "name": "tip",
+          "when": {
+            "lands": "rise"
+          },
+          "delay": 6.7,
+          "over": 1.1,
+          "place": [
+            0,
+            1.2,
+            -41
+          ],
+          "brim": 4.2,
+          "lean": 90,
+          "roll": 0,
+          "yaw": 0,
+          "path": {
+            "arc": 0
+          }
+        }
+      ]
+    },
+    "opening": {
+      "mouth": [
+        0,
+        1.2,
+        -1.6
+      ],
+      "radius": 0.55,
+      "clear": {
+        "when": "browse.row",
+        "delay": -0.3
+      }
+    },
+    "browse": {
+      "station": {
+        "clip": {
+          "take": "alchemy",
+          "from": 3.893,
+          "speed": 2.197,
+          "until": 10.916
+        },
+        "start": 1.4,
+        "at": [
+          0.95,
+          1.2,
+          -8.0
+        ],
+        "yaw": -25,
+        "lean": 8,
+        "enters": "standing",
+        "seen": []
+      },
+      "mouth": "hat",
+      "pour": {
+        "tiles": "grid read",
+        "from": {
+          "when": "browse.row.up",
+          "delay": 0.6
+        },
+        "spread": 0.22,
+        "flight": 0.85,
+        "gate": 0.06,
+        "apex": 0.7,
+        "spin": 1,
+        "style": "marigold",
+        "power": 2.2,
+        "swell": 0.45,
+        "swellOvershoot": 1.7,
+        "clears": "hat"
+      },
+      "ring": {
+        "centre": [
+          -0.1,
+          1.2,
+          -8.3
+        ],
+        "circles": [
+          {
+            "radius": 0.72,
+            "turn": 24
+          },
+          {
+            "radius": 0.56,
+            "turn": -30
+          },
+          {
+            "radius": 0.4,
+            "turn": 38
+          }
+        ],
+        "start": 110,
+        "size": 0.113,
+        "sway": 0.01,
+        "passes": "teach",
+        "clear": 0.05,
+        "gone": {
+          "when": "teach.hold"
+        }
+      },
+      "hero": {
+        "glyph": "🜂",
+        "tap": "tile",
+        "style": "ember",
+        "swell": 1.7,
+        "settle": 1.15,
+        "settlePower": 3,
+        "over": 0.5
+      }
+    },
+    "teach": {
+      "station": {
+        "clip": {
+          "take": "huh",
+          "from": 3.895,
+          "speed": 2.434,
+          "until": 13.78
+        },
+        "start": 5.56,
+        "at": [
+          0.75,
+          1.2,
+          -13.0
+        ],
+        "yaw": -30,
+        "lean": 8,
+        "enters": {
+          "springs": {
+            "hop": "teach",
+            "grow": 0.28,
+            "growPower": 3,
+            "small": 0.04,
+            "overshoot": 1.2,
+            "close": 0.3,
+            "closePower": 2
+          }
+        },
+        "seen": [
+          {
+            "name": "found",
+            "at": 13.433
+          }
+        ]
+      },
+      "tiles": "interrobang grid",
+      "glyph": "‽",
+      "style": "rose",
+      "lifts": {
+        "when": "teach.hold",
+        "delay": 0.22
+      },
+      "hover": {
+        "size": 0.5,
+        "perch": 1.2,
+        "flight": 0.6,
+        "apex": 0.4,
+        "power": 2.2,
+        "small": 0.1
+      },
+      "sway": {
+        "degrees": 12,
+        "rate": 0.35,
+        "bob": 0.03
+      },
+      "drop": {
+        "from": {
+          "when": "teach.teach"
+        },
+        "into": {
+          "when": "teach.learned"
+        },
+        "power": 2
+      },
+      "returns": {
+        "from": {
+          "when": "teach.found",
+          "delay": 0.34
+        },
+        "tiles": "huh grid",
+        "over": 0.75,
+        "size": 0.8,
+        "small": 0.1,
+        "apex": 0.6,
+        "out": 0.35,
+        "power": 0.5
+      }
+    },
+    "typing": {
+      "station": {
+        "clip": {
+          "take": "knight",
+          "from": 2.183,
+          "speed": 1.869,
+          "until": 7.511
+        },
+        "start": 11.31,
+        "at": [
+          -0.95,
+          1.2,
+          -16.0
+        ],
+        "yaw": 25,
+        "lean": 8,
+        "enters": {
+          "springs": {
+            "hop": "typing",
+            "grow": 0.28,
+            "growPower": 3,
+            "small": 0.04,
+            "overshoot": 1.2,
+            "close": 0.3,
+            "closePower": 2
+          }
+        },
+        "seen": []
+      },
+      "glyph": "♞",
+      "style": "ink",
+      "tap": "tile",
+      "field": "field over UniMagic",
+      "beside": 0.62,
+      "lands": {
+        "when": "typing.inserted"
+      },
+      "rise": 0.45,
+      "pop": 0.3,
+      "hop": 0.05,
+      "power": 2,
+      "small": 0.1,
+      "large": 0.34,
+      "stand": {
+        "size": 0.3,
+        "rock": 10,
+        "rate": 4.5,
+        "calm": 0.3
+      },
+      "wait": 0.1
+    },
+    "spelling": {
+      "key": "key ",
+      "weight": 0.4,
+      "style": "ink",
+      "height": 0.15,
+      "tracking": 0.08,
+      "solid": {
+        "depth": 0.2,
+        "chamfer": 0.04,
+        "flatness": 0.002
+      },
+      "lift": {
+        "hold": 0.05,
+        "over": 0.17,
+        "apex": 0.3,
+        "small": 0.25,
+        "power": 2,
+        "overshoot": 1.7
+      },
+      "words": [
+        {
+          "station": "browse",
+          "text": "alch",
+          "rest": {
+            "waits": {
+              "line": {
+                "x": -164,
+                "y": 330,
+                "out": 0.1
+              },
+              "from": {
+                "when": "browse.row.up",
+                "delay": 0.18
+              },
+              "stagger": 0.03,
+              "fall": {
+                "over": 0.32,
+                "power": 1.5,
+                "route": {
+                  "hook": {
+                    "corner": {
+                      "x": -60,
+                      "y": 800,
+                      "out": 0.1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "station": "teach",
+          "text": "huh",
+          "rest": {
+            "waits": {
+              "line": {
+                "x": -88,
+                "y": 520,
+                "out": 0.23
+              },
+              "from": {
+                "when": "teach.teach"
+              },
+              "stagger": 0.02,
+              "fall": {
+                "over": 0.2,
+                "power": 2,
+                "route": {
+                  "arc": {
+                    "apex": 0.2
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "station": "teach",
+          "text": "huh",
+          "rest": {
+            "straight": {
+              "fall": {
+                "over": 0.45,
+                "power": 1.3,
+                "route": {
+                  "arc": {
+                    "apex": 0.25
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "station": "typing",
+          "text": "knight",
+          "rest": {
+            "waits": {
+              "line": {
+                "x": 642,
+                "y": 520,
+                "out": 0.21
+              },
+              "from": {
+                "when": "typing.tile"
+              },
+              "stagger": 0.025,
+              "fall": {
+                "over": 0.22,
+                "power": 2,
+                "route": {
+                  "arc": {
+                    "apex": 0.25
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "shrink": 6
+    },
+    "finale": {
+      "stream": {
+        "lands": "rise",
+        "delay": 0.1,
+        "over": 4.0,
+        "power": 1.6
+      },
+      "counter": {
+        "at": [
+          0,
+          0.25,
+          4.2
+        ],
+        "height": 0.5,
+        "delay": 0.1,
+        "appear": 0.25
+      },
+      "caption": {
+        "text": "characters already in this Mac's fonts",
+        "at": [
+          0,
+          0.1,
+          5.95
+        ],
+        "height": 0.11,
+        "delay": 0.5,
+        "appear": 0.4
+      },
+      "last": {
+        "delay": 0.1,
+        "flight": 0.6,
+        "apex": 1.6,
+        "settle": -0.4,
+        "rest": [
+          1.85,
+          0.5,
+          4.2
+        ],
+        "size": 0.42,
+        "peak": 1.6,
+        "style": "glow",
+        "power": 2,
+        "burst": 3,
+        "seed": 77
+      },
+      "sweep": {
+        "delay": 0,
+        "over": 0.5
+      },
+      "wordmark": {
+        "delay": 0.35,
+        "over": 0.5,
+        "height": 0.5,
+        "above": 1.12,
+        "toward": 0.5,
+        "small": 0.15,
+        "growPower": 3,
+        "overshoot": 1.7
+      },
+      "exit": {
+        "hop": "tip",
+        "before": 0.3,
+        "over": 0.3,
+        "power": 3,
+        "holds": {
+          "least": 0.6,
+          "most": 0.9
+        }
+      }
+    },
+    "mac": {
+      "take": "mac",
+      "picker": {
+        "at": [
+          0.5,
+          1.41,
+          -19.3
+        ],
+        "yaw": -25,
+        "lean": 3,
+        "height": 1.32,
+        "grow": 0.3,
+        "growPower": 3,
+        "overshoot": 1.4,
+        "lingers": 0.45,
+        "close": 0.3,
+        "closePower": 2
+      },
+      "keys": {
+        "at": [
+          0.38,
+          0.63,
+          -18.6
+        ],
+        "yaw": -25,
+        "lean": 20,
+        "size": 0.13,
+        "tumble": {
+          "lands": "mac",
+          "after": 0.0,
+          "stagger": 0.025,
+          "flight": 0.26,
+          "rise": 0.9,
+          "drop": 1.5,
+          "spins": 1.25,
+          "tilt": 0.6,
+          "small": 0.35,
+          "power": 2,
+          "overshoot": 1.7
+        },
+        "stroke": {
+          "down": 0.05,
+          "held": 0.1,
+          "up": 0.1,
+          "downPower": 3,
+          "upPower": 2
+        },
+        "row": [
+          {
+            "name": "control",
+            "units": 1.0,
+            "face": {
+              "modifier": {
+                "symbol": "⌃",
+                "word": "control"
+              }
+            }
+          },
+          {
+            "name": "command",
+            "units": 1.25,
+            "face": {
+              "modifier": {
+                "symbol": "⌘",
+                "word": "command"
+              }
+            }
+          },
+          {
+            "name": "space",
+            "units": 4.0,
+            "face": "blank"
+          },
+          {
+            "name": "H",
+            "units": 1.0,
+            "face": {
+              "letter": "H"
+            }
+          },
+          {
+            "name": "I",
+            "units": 1.0,
+            "face": {
+              "letter": "I"
+            }
+          },
+          {
+            "name": "E",
+            "units": 1.0,
+            "face": {
+              "letter": "E"
+            }
+          },
+          {
+            "name": "R",
+            "units": 1.0,
+            "face": {
+              "letter": "R"
+            }
+          },
+          {
+            "name": "O",
+            "units": 1.0,
+            "face": {
+              "letter": "O"
+            }
+          }
+        ],
+        "presses": [
+          {
+            "keys": [
+              "control",
+              "command",
+              "space"
+            ],
+            "after": 0.24,
+            "shows": "summon"
+          },
+          {
+            "keys": [
+              "H"
+            ],
+            "after": 0.28,
+            "shows": "typed-h"
+          },
+          {
+            "keys": [
+              "I"
+            ],
+            "after": 0.18,
+            "shows": "typed-hi"
+          },
+          {
+            "keys": [
+              "E"
+            ],
+            "after": 0.18,
+            "shows": "typed-hie"
+          },
+          {
+            "keys": [
+              "R"
+            ],
+            "after": 0.18,
+            "shows": "typed-hier"
+          },
+          {
+            "keys": [
+              "O"
+            ],
+            "after": 0.18,
+            "shows": "typed-hiero"
+          }
+        ]
+      },
+      "door": {
+        "passes": "rise",
+        "after": 0.12,
+        "stagger": 0.006,
+        "flight": 0.85,
+        "out": 0.5,
+        "lead": 5.0,
+        "z": -23.5,
+        "pillars": {
+          "across": [
+            1.5,
+            1.97
+          ],
+          "base": 0.24,
+          "rise": 0.5,
+          "tall": 4,
+          "turn": 14
+        },
+        "lintel": {
+          "half": 1.97,
+          "rows": [
+            2.26,
+            2.74
+          ]
+        },
+        "small": 0.09,
+        "size": 0.4,
+        "style": "terracotta",
+        "power": 2.2,
+        "swell": 0.25,
+        "overshoot": 1.7,
+        "clear": {
+          "reach": 1.3,
+          "below": 0.6,
+          "lens": 0.6,
+          "hidden": 5
+        }
+      },
+      "dive": {
+        "tile": 0,
+        "into": "rise",
+        "after": 0.14,
+        "style": "marigold",
+        "small": 0.11,
+        "size": 0.42,
+        "flight": 1.14,
+        "out": 0.6,
+        "apex": 0.5,
+        "peak": 0.75,
+        "power": 2,
+        "gold": {
+          "from": 0,
+          "over": 0.08
+        },
+        "slack": 0.1,
+        "rolls": 1
+      }
+    }
+  }
+}

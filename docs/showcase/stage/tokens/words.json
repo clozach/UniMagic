@@ -1,0 +1,82 @@
+{
+  "wordmark": {
+    "text": "UniMagic",
+    "face": "Cochin-BoldItalic",
+    "pointSize": 28,
+    "gap": 6,
+    "day": [
+      "ink",
+      "terracotta",
+      "ember"
+    ],
+    "night": [
+      "nightInk",
+      "nightGlow",
+      "marigold"
+    ],
+    "glow": 0.9,
+    "roughness": 0.34,
+    "sideShade": 0.45,
+    "sideRoughness": 0.5,
+    "edgeLift": 0.2,
+    "letters": {
+      "depth": 0.3,
+      "chamfer": 0.03,
+      "flatness": 0.002
+    },
+    "ornaments": {
+      "depth": 0.16,
+      "chamfer": 0.02,
+      "flatness": 0.002
+    },
+    "crescent": {
+      "colour": "marigold",
+      "size": 13,
+      "turn": 24,
+      "lift": 5,
+      "biteX": 0.3,
+      "biteY": 0.1,
+      "biteInset": 0.06
+    },
+    "starFrame": 13,
+    "pinch": 0.16,
+    "stars": [
+      {
+        "colour": "coral",
+        "size": 13,
+        "x": 0,
+        "y": 6
+      },
+      {
+        "colour": "powder",
+        "size": 7,
+        "x": 10,
+        "y": -5
+      }
+    ]
+  },
+  "counter": {
+    "face": "Cochin-Bold",
+    "separator": ",",
+    "separatorPad": 0.02,
+    "separatorScale": 1.3,
+    "separatorTuck": 1.0,
+    "separatorNest": 0.35,
+    "digitPad": 0.05,
+    "group": 3,
+    "tint": "marigold",
+    "edge": "ink",
+    "edgeRoughness": 0.5,
+    "solid": {
+      "depth": 0.24,
+      "chamfer": 0.03,
+      "flatness": 0.002
+    }
+  },
+  "caption": {
+    "face": "Cochin-Italic",
+    "day": "ink",
+    "night": "nightInk",
+    "flatness": 0.0015
+  }
+}

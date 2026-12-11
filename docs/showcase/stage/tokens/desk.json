@@ -1,0 +1,56 @@
+{
+  "cap": {
+    "colour": "keycap",
+    "roughness": 0.58,
+    "gap": 0.15,
+    "taper": 0.035,
+    "corner": 0.13,
+    "edge": 0.07,
+    "height": 0.34,
+    "dish": 0.03,
+    "sunk": 0.14,
+    "glow": 0.12
+  },
+  "legend": {
+    "ink": "ink",
+    "weight": 0.23,
+    "letterSize": 0.4,
+    "symbolSize": 0.3,
+    "wordSize": 0.17,
+    "inset": 0.12,
+    "pixels": 384
+  },
+  "travel": {
+    "rise": 0.14,
+    "depth": 0.3
+  },
+  "housing": {
+    "colour": "paperRaised",
+    "roughness": 0.7,
+    "clearance": 0.015,
+    "corner": 0.09,
+    "chamfer": 0.02,
+    "well": "keyWell",
+    "wellRoughness": 0.9
+  },
+  "panel": {
+    "cornerPixels": 40,
+    "depth": 0.024,
+    "rim": 0.004,
+    "chamfer": 0.006,
+    "edge": "panelEdge",
+    "roughness": 0.35,
+    "lift": 0.0006
+  },
+  "mesh": {
+    "columns": 112,
+    "wallRows": 2,
+    "edgeRows": 10,
+    "topRows": 14,
+    "arcShare": 0.75,
+    "floorGap": 0.02,
+    "leastRadius": 0.01,
+    "flatness": 0.002,
+    "cornerSegments": 24
+  }
+}

@@ -1,0 +1,680 @@
+{
+  "id": "alchemy",
+  "device": "iPhone 17 Pro",
+  "runtime": "iOS 27.0",
+  "app": "UniMagic 1.0.18 (1)",
+  "screen": {
+    "width": 402,
+    "height": 874
+  },
+  "video": {
+    "file": "take.mp4",
+    "width": 1206,
+    "height": 2622,
+    "fps": 60,
+    "frames": 656
+  },
+  "touches": [
+    {
+      "name": "hat",
+      "kind": "tap",
+      "x": 201,
+      "y": 789,
+      "down": 2.706,
+      "up": 2.786,
+      "answered": 2.7
+    },
+    {
+      "name": "category search",
+      "kind": "tap",
+      "x": 197,
+      "y": 136,
+      "down": 4.662,
+      "up": 4.742,
+      "answered": 4.783
+    },
+    {
+      "name": "key a",
+      "kind": "tap",
+      "x": 43.999999999999986,
+      "y": 678,
+      "down": 6.229,
+      "up": 6.309,
+      "answered": 6.233
+    },
+    {
+      "name": "key l",
+      "kind": "tap",
+      "x": 359.9999999999999,
+      "y": 678,
+      "down": 6.53,
+      "up": 6.61,
+      "answered": 6.533
+    },
+    {
+      "name": "key c",
+      "kind": "tap",
+      "x": 162.5,
+      "y": 732,
+      "down": 6.83,
+      "up": 6.91,
+      "answered": 6.833
+    },
+    {
+      "name": "key h",
+      "kind": "tap",
+      "x": 241.5,
+      "y": 678,
+      "down": 7.131,
+      "up": 7.211,
+      "answered": 7.133
+    },
+    {
+      "name": "row",
+      "kind": "tap",
+      "x": 209,
+      "y": 237,
+      "down": 7.636,
+      "up": 7.716,
+      "answered": 7.767
+    },
+    {
+      "name": "tile",
+      "kind": "tap",
+      "x": 168.5,
+      "y": 244,
+      "down": 9.847,
+      "up": 9.927,
+      "answered": 9.983
+    }
+  ],
+  "marks": [
+    {
+      "name": "film starts",
+      "at": 0.51
+    },
+    {
+      "name": "copied",
+      "at": 10.185
+    },
+    {
+      "name": "grid read",
+      "at": 11.196
+    },
+    {
+      "name": "film ends",
+      "at": 12.588
+    }
+  ],
+  "tiles": [
+    {
+      "mark": "grid read",
+      "glyphs": [
+        {
+          "height": 52,
+          "id": "glyph-1F700",
+          "width": 61,
+          "x": 8,
+          "y": 218
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F701",
+          "width": 61,
+          "x": 73,
+          "y": 218
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F702",
+          "width": 61,
+          "x": 138,
+          "y": 218
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F703",
+          "width": 61,
+          "x": 203,
+          "y": 218
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F704",
+          "width": 61,
+          "x": 268,
+          "y": 218
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F705",
+          "width": 61,
+          "x": 333,
+          "y": 218
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F706",
+          "width": 61,
+          "x": 8,
+          "y": 270
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F707",
+          "width": 61,
+          "x": 73,
+          "y": 270
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F708",
+          "width": 61,
+          "x": 138,
+          "y": 270
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F709",
+          "width": 61,
+          "x": 203,
+          "y": 270
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F70A",
+          "width": 61,
+          "x": 268,
+          "y": 270
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F70B",
+          "width": 61,
+          "x": 333,
+          "y": 270
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F70C",
+          "width": 61,
+          "x": 8,
+          "y": 322
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F70D",
+          "width": 61,
+          "x": 73,
+          "y": 322
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F70E",
+          "width": 61,
+          "x": 138,
+          "y": 322
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F70F",
+          "width": 61,
+          "x": 203,
+          "y": 322
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F710",
+          "width": 61,
+          "x": 268,
+          "y": 322
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F711",
+          "width": 61,
+          "x": 333,
+          "y": 322
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F712",
+          "width": 61,
+          "x": 8,
+          "y": 374
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F713",
+          "width": 61,
+          "x": 73,
+          "y": 374
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F714",
+          "width": 61,
+          "x": 138,
+          "y": 374
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F715",
+          "width": 61,
+          "x": 203,
+          "y": 374
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F716",
+          "width": 61,
+          "x": 268,
+          "y": 374
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F717",
+          "width": 61,
+          "x": 333,
+          "y": 374
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F718",
+          "width": 61,
+          "x": 8,
+          "y": 426
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F719",
+          "width": 61,
+          "x": 73,
+          "y": 426
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F71A",
+          "width": 61,
+          "x": 138,
+          "y": 426
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F71B",
+          "width": 61,
+          "x": 203,
+          "y": 426
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F71C",
+          "width": 61,
+          "x": 268,
+          "y": 426
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F71D",
+          "width": 61,
+          "x": 333,
+          "y": 426
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F71E",
+          "width": 61,
+          "x": 8,
+          "y": 478
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F71F",
+          "width": 61,
+          "x": 73,
+          "y": 478
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F720",
+          "width": 61,
+          "x": 138,
+          "y": 478
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F721",
+          "width": 61,
+          "x": 203,
+          "y": 478
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F722",
+          "width": 61,
+          "x": 268,
+          "y": 478
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F723",
+          "width": 61,
+          "x": 333,
+          "y": 478
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F724",
+          "width": 61,
+          "x": 8,
+          "y": 530
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F725",
+          "width": 61,
+          "x": 73,
+          "y": 530
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F726",
+          "width": 61,
+          "x": 138,
+          "y": 530
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F727",
+          "width": 61,
+          "x": 203,
+          "y": 530
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F728",
+          "width": 61,
+          "x": 268,
+          "y": 530
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F729",
+          "width": 61,
+          "x": 333,
+          "y": 530
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F72A",
+          "width": 61,
+          "x": 8,
+          "y": 582
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F72B",
+          "width": 61,
+          "x": 73,
+          "y": 582
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F72C",
+          "width": 61,
+          "x": 138,
+          "y": 582
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F72D",
+          "width": 61,
+          "x": 203,
+          "y": 582
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F72E",
+          "width": 61,
+          "x": 268,
+          "y": 582
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F72F",
+          "width": 61,
+          "x": 333,
+          "y": 582
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F730",
+          "width": 61,
+          "x": 8,
+          "y": 634
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F731",
+          "width": 61,
+          "x": 73,
+          "y": 634
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F732",
+          "width": 61,
+          "x": 138,
+          "y": 634
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F733",
+          "width": 61,
+          "x": 203,
+          "y": 634
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F734",
+          "width": 61,
+          "x": 268,
+          "y": 634
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F735",
+          "width": 61,
+          "x": 333,
+          "y": 634
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F736",
+          "width": 61,
+          "x": 8,
+          "y": 686
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F737",
+          "width": 61,
+          "x": 73,
+          "y": 686
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F738",
+          "width": 61,
+          "x": 138,
+          "y": 686
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F739",
+          "width": 61,
+          "x": 203,
+          "y": 686
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F73A",
+          "width": 61,
+          "x": 268,
+          "y": 686
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F73B",
+          "width": 61,
+          "x": 333,
+          "y": 686
+        }
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "height": 94,
+      "name": "hat",
+      "width": 104,
+      "x": 149,
+      "y": 742,
+      "at": 1.608
+    }
+  ],
+  "appearance": [],
+  "checks": [
+    {
+      "what": "alchemy is shown",
+      "passed": true
+    },
+    {
+      "what": "search is empty",
+      "passed": true
+    },
+    {
+      "what": "grid is not on alchemy",
+      "passed": true
+    },
+    {
+      "what": "category search reads alch",
+      "passed": true
+    },
+    {
+      "what": "status reads Copied 🜂",
+      "passed": true
+    },
+    {
+      "what": "0 recorded frames lose their time in the take",
+      "passed": true
+    },
+    {
+      "what": "0 touches were over before their scripted end",
+      "passed": true
+    },
+    {
+      "what": "11 touches answer within 2 frames of the earliest answer",
+      "passed": true
+    },
+    {
+      "what": "tiles hold still around \"grid read\"",
+      "passed": true
+    }
+  ],
+  "sync": {
+    "agreeing": 11,
+    "used": [
+      {
+        "name": "typing tip Continue",
+        "film": false,
+        "lateFrames": 6
+      },
+      {
+        "name": "category settings",
+        "film": false,
+        "lateFrames": 2
+      },
+      {
+        "name": "settings filter",
+        "film": false,
+        "lateFrames": 7
+      },
+      {
+        "name": "key a",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key l",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key c",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key h",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "leave settings",
+        "film": false,
+        "lateFrames": 2
+      },
+      {
+        "name": "dismiss keyboard",
+        "film": false,
+        "lateFrames": 7
+      },
+      {
+        "name": "hat",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "category search",
+        "film": true,
+        "lateFrames": 7
+      },
+      {
+        "name": "key a",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "key l",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "key c",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "key h",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "row",
+        "film": true,
+        "lateFrames": 8
+      },
+      {
+        "name": "tile",
+        "film": true,
+        "lateFrames": 3
+      }
+    ],
+    "skipped": []
+  },
+  "cut": {
+    "firstFrame": 2163,
+    "frames": 656
+  }
+}

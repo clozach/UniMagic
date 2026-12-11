@@ -1,0 +1,452 @@
+{
+  "id": "huh",
+  "device": "iPhone 17 Pro",
+  "runtime": "iOS 27.0",
+  "app": "UniMagic 1.0.18 (1)",
+  "screen": {
+    "width": 402,
+    "height": 874
+  },
+  "video": {
+    "file": "take.mp4",
+    "width": 1206,
+    "height": 2622,
+    "fps": 60,
+    "frames": 990
+  },
+  "touches": [
+    {
+      "name": "hold",
+      "kind": "hold",
+      "x": 103.5,
+      "y": 276,
+      "down": 4.382,
+      "up": 5.182,
+      "answered": 4.55
+    },
+    {
+      "name": "scroll",
+      "kind": "drag",
+      "x": 200,
+      "y": 700,
+      "x2": 200,
+      "y2": 200,
+      "down": 6.465,
+      "up": 6.685,
+      "answered": 6.533
+    },
+    {
+      "name": "word field",
+      "kind": "tap",
+      "x": 201,
+      "y": 638,
+      "down": 8.047,
+      "up": 8.127,
+      "answered": 8.3
+    },
+    {
+      "name": "key h",
+      "kind": "tap",
+      "x": 241.5,
+      "y": 678,
+      "down": 8.508,
+      "up": 8.588,
+      "answered": 8.533
+    },
+    {
+      "name": "key u",
+      "kind": "tap",
+      "x": 261.3333333333333,
+      "y": 624,
+      "down": 8.799,
+      "up": 8.879,
+      "answered": 8.816
+    },
+    {
+      "name": "key h",
+      "kind": "tap",
+      "x": 241.5,
+      "y": 678,
+      "down": 9.097,
+      "up": 9.177,
+      "answered": 9.1
+    },
+    {
+      "name": "return key",
+      "kind": "tap",
+      "x": 350.16666666666663,
+      "y": 786,
+      "down": 9.489,
+      "up": 9.569,
+      "answered": 9.483
+    },
+    {
+      "name": "teach",
+      "kind": "tap",
+      "x": 201,
+      "y": 690,
+      "down": 10.194,
+      "up": 10.274,
+      "answered": null
+    },
+    {
+      "name": "done",
+      "kind": "tap",
+      "x": 349,
+      "y": 100,
+      "down": 11.071,
+      "up": 11.151,
+      "answered": 11.1
+    },
+    {
+      "name": "clear",
+      "kind": "tap",
+      "x": 316,
+      "y": 136,
+      "down": 11.774,
+      "up": 11.854,
+      "answered": 11.766
+    },
+    {
+      "name": "search field",
+      "kind": "tap",
+      "x": 171,
+      "y": 136,
+      "down": 12.282,
+      "up": 12.362,
+      "answered": 12.4
+    },
+    {
+      "name": "key h",
+      "kind": "tap",
+      "x": 241.5,
+      "y": 678,
+      "down": 12.727,
+      "up": 12.807,
+      "answered": 12.733
+    },
+    {
+      "name": "key u",
+      "kind": "tap",
+      "x": 261.3333333333333,
+      "y": 624,
+      "down": 13.019,
+      "up": 13.099,
+      "answered": 13.016
+    },
+    {
+      "name": "key h",
+      "kind": "tap",
+      "x": 241.5,
+      "y": 678,
+      "down": 13.319,
+      "up": 13.399,
+      "answered": 13.316
+    },
+    {
+      "name": "search key",
+      "kind": "tap",
+      "x": 350.16666666666663,
+      "y": 786,
+      "down": 13.801,
+      "up": 13.881,
+      "answered": 13.816
+    },
+    {
+      "name": "tile",
+      "kind": "tap",
+      "x": 38.5,
+      "y": 276,
+      "down": 15.579,
+      "up": 15.659,
+      "answered": 15.716
+    }
+  ],
+  "marks": [
+    {
+      "name": "film starts",
+      "at": 0.504
+    },
+    {
+      "name": "interrobang grid",
+      "at": 1.639
+    },
+    {
+      "name": "learned",
+      "at": 10.56
+    },
+    {
+      "name": "copied",
+      "at": 15.916
+    },
+    {
+      "name": "huh grid",
+      "at": 16.927
+    },
+    {
+      "name": "film ends",
+      "at": 18.3
+    }
+  ],
+  "tiles": [
+    {
+      "mark": "interrobang grid",
+      "glyphs": [
+        {
+          "height": 52,
+          "id": "glyph-2049",
+          "width": 61,
+          "x": 8,
+          "y": 250
+        },
+        {
+          "height": 52,
+          "id": "glyph-203D",
+          "width": 61,
+          "x": 73,
+          "y": 250
+        },
+        {
+          "height": 52,
+          "id": "glyph-2E18",
+          "width": 61,
+          "x": 138,
+          "y": 250
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F679",
+          "width": 61,
+          "x": 203,
+          "y": 250
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F67A",
+          "width": 61,
+          "x": 268,
+          "y": 250
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F67B",
+          "width": 61,
+          "x": 333,
+          "y": 250
+        }
+      ]
+    },
+    {
+      "mark": "huh grid",
+      "glyphs": [
+        {
+          "height": 52,
+          "id": "glyph-203D",
+          "width": 61,
+          "x": 8,
+          "y": 250
+        },
+        {
+          "height": 52,
+          "id": "glyph-1F90C",
+          "width": 61,
+          "x": 73,
+          "y": 250
+        }
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "height": 94,
+      "name": "hat",
+      "width": 104,
+      "x": 149,
+      "y": 742,
+      "at": 1.637
+    }
+  ],
+  "appearance": [],
+  "checks": [
+    {
+      "what": "no typing tip",
+      "passed": true
+    },
+    {
+      "what": "search field reads interrobang",
+      "passed": true
+    },
+    {
+      "what": "sheet reads Learned “huh”",
+      "passed": true
+    },
+    {
+      "what": "search field reads huh",
+      "passed": true
+    },
+    {
+      "what": "status reads Copied ‽",
+      "passed": true
+    },
+    {
+      "what": "0 recorded frames lose their time in the take",
+      "passed": true
+    },
+    {
+      "what": "0 touches were over before their scripted end",
+      "passed": true
+    },
+    {
+      "what": "20 touches answer within 2 frames of the earliest answer",
+      "passed": true
+    },
+    {
+      "what": "tiles hold still around \"interrobang grid\"",
+      "passed": true
+    },
+    {
+      "what": "tiles hold still around \"huh grid\"",
+      "passed": true
+    }
+  ],
+  "sync": {
+    "agreeing": 20,
+    "used": [
+      {
+        "name": "typing tip Continue",
+        "film": false,
+        "lateFrames": 7
+      },
+      {
+        "name": "key i",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key n",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key t",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key e",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key r",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key r",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key o",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key b",
+        "film": false,
+        "lateFrames": 1
+      },
+      {
+        "name": "key a",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key n",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "key g",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "setup Search key",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "hold",
+        "film": true,
+        "lateFrames": 10
+      },
+      {
+        "name": "scroll",
+        "film": true,
+        "lateFrames": 4
+      },
+      {
+        "name": "key u",
+        "film": true,
+        "lateFrames": 1
+      },
+      {
+        "name": "key h",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "return key",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "done",
+        "film": true,
+        "lateFrames": 2
+      },
+      {
+        "name": "clear",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "search field",
+        "film": true,
+        "lateFrames": 7
+      },
+      {
+        "name": "key u",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "key h",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "search key",
+        "film": true,
+        "lateFrames": 1
+      },
+      {
+        "name": "tile",
+        "film": true,
+        "lateFrames": 3
+      }
+    ],
+    "skipped": [
+      "word field",
+      "key h",
+      "teach",
+      "key h"
+    ]
+  },
+  "cut": {
+    "firstFrame": 1753,
+    "frames": 990
+  }
+}

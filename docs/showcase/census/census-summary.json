@@ -1,0 +1,33 @@
+{
+  "corpus": "UCD-17.0.0 / emojibase-17.0.0 / confusables-17.0.0 / gen:2026-07-16",
+  "records": 39626,
+  "kinds": {
+    "outline": 25428,
+    "colour": 1949,
+    "blank": 70,
+    "missing": 12179
+  },
+  "fonts": 168,
+  "macOS": "27.0",
+  "render": {
+    "frames": 805,
+    "seconds": 112,
+    "master_sha256": "b43a51d932408e4fb2973167295aa56b5ef3292c000557d8bd76ca1debe86df2"
+  },
+  "solids": {
+    "built": 162,
+    "full": 159,
+    "lessened": {
+      "0F12": 0.25,
+      "1F010": 0,
+      "1F739": 0.25
+    },
+    "mended": {
+      "0F12": 48,
+      "A66E": 204
+    },
+    "refused": [
+      "12285"
+    ]
+  }
+}

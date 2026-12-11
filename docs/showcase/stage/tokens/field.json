@@ -1,0 +1,411 @@
+{
+  "seed": 11,
+  "renderingOrder": 100,
+  "last": "A66E",
+  "ground": {
+    "front": 6.8,
+    "back": -24,
+    "lane": [
+      {
+        "z": 14,
+        "half": 1.0
+      },
+      {
+        "z": 8,
+        "half": 1.25
+      },
+      {
+        "z": 6.6,
+        "half": 1.55
+      },
+      {
+        "z": 5.2,
+        "half": 1.6
+      },
+      {
+        "z": 3.8,
+        "half": 2.2
+      },
+      {
+        "z": 3,
+        "half": 2.6
+      },
+      {
+        "z": -1.5,
+        "half": 2.6
+      },
+      {
+        "z": -3.5,
+        "half": 0
+      }
+    ],
+    "apron": [
+      {
+        "z": 8,
+        "half": 3.8
+      },
+      {
+        "z": 0,
+        "half": 6.6
+      },
+      {
+        "z": -3,
+        "half": 7.7
+      }
+    ],
+    "outer": [
+      {
+        "z": 9.5,
+        "half": 3.4
+      },
+      {
+        "z": 0,
+        "half": 9
+      },
+      {
+        "z": -24,
+        "half": 18
+      }
+    ],
+    "lift": 0.08,
+    "side": 0.22,
+    "behind": -2,
+    "tier": 0.1,
+    "layer": 0.4,
+    "layerGrowth": 0.12
+  },
+  "cards": {
+    "sizeLow": 0.16,
+    "sizeHigh": 0.34,
+    "sizeReach": 8,
+    "jitter": 0.3,
+    "emojiScale": 0.8,
+    "emojiReach": 3.5,
+    "emojiBehind": -4,
+    "away": [
+      "0FD5",
+      "0FD6",
+      "0FD7",
+      "0FD8",
+      "130B8",
+      "130B9",
+      "130BA"
+    ]
+  },
+  "solids": {
+    "pools": [
+      {
+        "each": [
+          "1304C",
+          "130E5",
+          "13153",
+          "13217",
+          "132F9",
+          "13080",
+          "131A3"
+        ]
+      },
+      {
+        "from": "12000",
+        "to": "123FF",
+        "count": 5
+      },
+      {
+        "each": [
+          "1F70E",
+          "1F711",
+          "1F73E",
+          "1F764"
+        ]
+      },
+      {
+        "from": "16A0",
+        "to": "16FF",
+        "count": 3
+      },
+      {
+        "from": "10600",
+        "to": "1077F",
+        "count": 3
+      },
+      {
+        "each": [
+          "10082",
+          "100F6",
+          "100E0"
+        ]
+      },
+      {
+        "each": [
+          "A565",
+          "A61A",
+          "A5F5"
+        ]
+      },
+      {
+        "each": [
+          "A6B7",
+          "A6E1"
+        ]
+      },
+      {
+        "each": [
+          "2D63"
+        ]
+      },
+      {
+        "each": [
+          "1B5B",
+          "1B1B"
+        ]
+      },
+      {
+        "each": [
+          "0F3A",
+          "0F12"
+        ]
+      },
+      {
+        "each": [
+          "A9C1",
+          "A9C2"
+        ]
+      },
+      {
+        "each": [
+          "1D110",
+          "1D11E"
+        ]
+      },
+      {
+        "from": "10380",
+        "to": "1039F",
+        "count": 2
+      },
+      {
+        "from": "10980",
+        "to": "1099F",
+        "count": 2
+      },
+      {
+        "each": [
+          "2C06",
+          "2C29"
+        ]
+      },
+      {
+        "each": [
+          "1F010"
+        ]
+      },
+      {
+        "each": [
+          "10137"
+        ]
+      },
+      {
+        "each": [
+          "237C",
+          "2388"
+        ]
+      },
+      {
+        "each": [
+          "2766"
+        ]
+      }
+    ],
+    "colours": [
+      "marigold",
+      "glow",
+      "marigold",
+      "coral",
+      "marigold",
+      "moss"
+    ],
+    "sway": 0.12,
+    "crown": {
+      "forward": 0.5,
+      "jitter": 0.04,
+      "sizeJitter": 0.06,
+      "launched": 0.3,
+      "seats": [
+        {
+          "x": 1.3,
+          "up": 2.22,
+          "size": 0.56
+        },
+        {
+          "x": 2.25,
+          "up": 2.12,
+          "size": 0.58
+        },
+        {
+          "x": 3.2,
+          "up": 1.92,
+          "size": 0.58
+        },
+        {
+          "x": 4.15,
+          "up": 1.62,
+          "size": 0.56
+        },
+        {
+          "x": 2.85,
+          "up": 1.3,
+          "size": 0.56
+        },
+        {
+          "x": 3.8,
+          "up": 1.12,
+          "size": 0.56
+        },
+        {
+          "x": 4.75,
+          "up": 0.86,
+          "size": 0.54
+        },
+        {
+          "x": 3.0,
+          "up": 0.55,
+          "size": 0.54
+        },
+        {
+          "x": 3.95,
+          "up": 0.42,
+          "size": 0.54
+        },
+        {
+          "x": 4.9,
+          "up": 0.25,
+          "size": 0.52
+        }
+      ],
+      "lob": {
+        "shortest": 0.9,
+        "longest": 1.3,
+        "reach": 5,
+        "jitter": 0.1,
+        "lift": 0.5,
+        "liftPerMetre": 0.3,
+        "upright": 0,
+        "spread": 0.2,
+        "settle": -0.3
+      }
+    },
+    "garden": {
+      "front": 13.0,
+      "back": 5.0,
+      "depth": 1.0,
+      "outer": [
+        {
+          "z": 13,
+          "half": 2.7
+        },
+        {
+          "z": 6.6,
+          "half": 3.1
+        },
+        {
+          "z": 5.2,
+          "half": 3.75
+        },
+        {
+          "z": 3.8,
+          "half": 4.4
+        }
+      ],
+      "spacing": 0.95,
+      "jitter": 0.1,
+      "palette": ["marigold", "moss", "coral", "glow", "powder", "rose"],
+      "sizeLow": 0.6,
+      "sizeHigh": 0.8,
+      "lift": 0.1,
+      "rise": 0.0,
+      "tier": 0.04,
+      "launched": 0.2,
+      "lob": {
+        "shortest": 0.9,
+        "longest": 1.25,
+        "reach": 13,
+        "jitter": 0.1,
+        "lift": 2.6,
+        "liftPerMetre": 0.2,
+        "upright": 0.5,
+        "spread": 0.12,
+        "settle": 0.9
+      }
+    }
+  },
+  "flight": {
+    "cards": {
+      "shortest": 0.6,
+      "longest": 1.15,
+      "reach": 16,
+      "jitter": 0.12,
+      "lift": 3.0,
+      "liftPerMetre": 0.15,
+      "upright": 0.5,
+      "spread": 0.12,
+      "settle": 0.8
+    },
+    "small": 0.25,
+    "power": 2.0,
+    "clearance": 0.5,
+    "checks": 16,
+    "seed": 12
+  },
+  "sway": {
+    "amplitude": 0.035,
+    "seconds": 1
+  },
+  "shine": {
+    "bands": [
+      "glow",
+      "marigold",
+      "powder",
+      "coral",
+      "moss",
+      "rose",
+      "nightInk"
+    ],
+    "lead": [
+      "AppleSymbols",
+      "NotoSansCuneiform-Regular",
+      "STIXTwoMath-Regular",
+      "NotoSansEgyptianHieroglyphs-Regular",
+      "AppleBraille",
+      "ZapfDingbatsITC",
+      "AppleColorEmoji"
+    ],
+    "bright": 0.95,
+    "emojiBright": 1.2,
+    "hot": "glow",
+    "hotShare": 0.25,
+    "heat": 1.5,
+    "cooling": 3
+  },
+  "lens": {
+    "near": 0.6,
+    "far": 2.2
+  },
+  "sweep": {
+    "colour": "sweepLight",
+    "width": 0.8,
+    "gain": 1.0,
+    "tint": 0.2,
+    "reach": 9
+  },
+  "atlas": {
+    "emoji": "AppleColorEmoji",
+    "cascade": "HelveticaNeue",
+    "page": 4096,
+    "sharpCell": 128,
+    "softCell": 64,
+    "sharpReach": 2.5,
+    "fill": 0.8,
+    "fit": 0.86,
+    "grow": 1.5,
+    "cutoff": 0.3
+  }
+}

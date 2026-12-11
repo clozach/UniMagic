@@ -1,0 +1,270 @@
+{
+  "id": "knight",
+  "device": "iPhone 17 Pro",
+  "runtime": "iOS 27.0",
+  "app": "UniMagic 1.0.18 (1)",
+  "screen": {
+    "width": 402,
+    "height": 874
+  },
+  "video": {
+    "file": "take.mp4",
+    "width": 1206,
+    "height": 2622,
+    "fps": 60,
+    "frames": 535
+  },
+  "touches": [
+    {
+      "name": "globe",
+      "kind": "tap",
+      "x": 42.51991360491356,
+      "y": 840.0665387673826,
+      "down": 2.744,
+      "up": 2.824,
+      "answered": 2.75
+    },
+    {
+      "name": "search",
+      "kind": "tap",
+      "x": 22,
+      "y": 561,
+      "down": 3.456,
+      "up": 3.536,
+      "answered": 3.483
+    },
+    {
+      "name": "key k",
+      "kind": "tap",
+      "x": 339.8333333333333,
+      "y": 696,
+      "down": 4.017,
+      "up": 4.097,
+      "answered": null
+    },
+    {
+      "name": "key n",
+      "kind": "tap",
+      "x": 323.2142857142857,
+      "y": 736,
+      "down": 4.316,
+      "up": 4.396,
+      "answered": null
+    },
+    {
+      "name": "key i",
+      "kind": "tap",
+      "x": 310.75,
+      "y": 656,
+      "down": 4.619,
+      "up": 4.699,
+      "answered": null
+    },
+    {
+      "name": "key g",
+      "kind": "tap",
+      "x": 223.5,
+      "y": 696,
+      "down": 4.932,
+      "up": 5.012,
+      "answered": 4.967
+    },
+    {
+      "name": "key h",
+      "kind": "tap",
+      "x": 262.27777777777777,
+      "y": 696,
+      "down": 5.232,
+      "up": 5.312,
+      "answered": 5.267
+    },
+    {
+      "name": "key t",
+      "kind": "tap",
+      "x": 206.04999999999998,
+      "y": 656,
+      "down": 5.532,
+      "up": 5.612,
+      "answered": null
+    },
+    {
+      "name": "tile",
+      "kind": "tap",
+      "x": 251.95,
+      "y": 555,
+      "down": 6.296,
+      "up": 6.376,
+      "answered": 6.417
+    }
+  ],
+  "marks": [
+    {
+      "name": "film starts",
+      "at": 0.501
+    },
+    {
+      "name": "results",
+      "at": 6.295
+    },
+    {
+      "name": "inserted",
+      "at": 6.711
+    },
+    {
+      "name": "film ends",
+      "at": 8.409
+    }
+  ],
+  "tiles": [],
+  "frames": [
+    {
+      "height": 40.333333333333314,
+      "name": "field",
+      "width": 262.6666666666667,
+      "x": 79,
+      "y": 489.6666666666667,
+      "at": 1.653
+    },
+    {
+      "height": 40.333333333333314,
+      "name": "field over UniMagic",
+      "width": 262.6666666666667,
+      "x": 79,
+      "y": 413.6666666666667,
+      "at": 7.798
+    }
+  ],
+  "appearance": [],
+  "checks": [
+    {
+      "what": "message field holds Your move and a space",
+      "passed": true
+    },
+    {
+      "what": "message field holds Your move ♞",
+      "passed": true
+    },
+    {
+      "what": "0 recorded frames lose their time in the take",
+      "passed": true
+    },
+    {
+      "what": "0 touches were over before their scripted end",
+      "passed": true
+    },
+    {
+      "what": "17 touches answer within 2 frames of the earliest answer",
+      "passed": true
+    }
+  ],
+  "sync": {
+    "agreeing": 17,
+    "used": [
+      {
+        "name": "typing tip Continue",
+        "film": false,
+        "lateFrames": 7
+      },
+      {
+        "name": "conversation",
+        "film": false,
+        "lateFrames": 6
+      },
+      {
+        "name": "key Y",
+        "film": false,
+        "lateFrames": 2
+      },
+      {
+        "name": "key o",
+        "film": false,
+        "lateFrames": 2
+      },
+      {
+        "name": "key u",
+        "film": false,
+        "lateFrames": 1
+      },
+      {
+        "name": "key r",
+        "film": false,
+        "lateFrames": 1
+      },
+      {
+        "name": "key  ",
+        "film": false,
+        "lateFrames": 1
+      },
+      {
+        "name": "key m",
+        "film": false,
+        "lateFrames": 2
+      },
+      {
+        "name": "key o",
+        "film": false,
+        "lateFrames": 1
+      },
+      {
+        "name": "key v",
+        "film": false,
+        "lateFrames": 1
+      },
+      {
+        "name": "key e",
+        "film": false,
+        "lateFrames": 2
+      },
+      {
+        "name": "key  ",
+        "film": false,
+        "lateFrames": 1
+      },
+      {
+        "name": "globe to UniMagic (warm-up)",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "globe back to system (warm-up)",
+        "film": false,
+        "lateFrames": 0
+      },
+      {
+        "name": "globe",
+        "film": true,
+        "lateFrames": 0
+      },
+      {
+        "name": "search",
+        "film": true,
+        "lateFrames": 2
+      },
+      {
+        "name": "key g",
+        "film": true,
+        "lateFrames": 2
+      },
+      {
+        "name": "key h",
+        "film": true,
+        "lateFrames": 2
+      },
+      {
+        "name": "tile",
+        "film": true,
+        "lateFrames": 2
+      }
+    ],
+    "skipped": [
+      "key k",
+      "key n",
+      "key i",
+      "key t"
+    ]
+  },
+  "cut": {
+    "firstFrame": 2280,
+    "frames": 535
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "knight",
+  "pace": { "tap": 0.08, "poll": 0.05, "timeout": 10 },
+  "apps": { "unimagic": "com.clozach.unimagic", "messages": "com.apple.MobileSMS" },
+  "offsets": {
+    "search rail": { "x": 22, "fromBottom": 313 },
+    "result 4": { "x": 251.95, "fromBottom": 319 }
+  },
+  "unimagicKeys": { "rows": ["qwertyuiop", "asdfghjkl", "zxcvbnm"], "keysFromLeft": 49, "keysSideSpace": 53, "firstRowFromBottom": 218, "rowPitch": 40, "gridFirst": true },
+  "setup": [
+    { "do": "launch", "app": "unimagic" },
+    { "do": "waitFor", "target": { "id": "glyph-search", "type": "textField" } },
+    { "do": "tap", "name": "typing tip Continue", "target": { "label": "Continue", "type": "button" }, "optional": 3 },
+    { "do": "wait", "seconds": 1 },
+    { "do": "terminate", "app": "unimagic" },
+    { "do": "messages", "conversation": "+1 (888) 555-1212" },
+    { "do": "tap", "name": "Messages typing tip Continue", "target": { "label": "Continue", "type": "button", "app": "messages" }, "optional": 3 },
+    { "do": "waitFor", "target": { "key": "a" } },
+    { "do": "type", "text": "Your move ", "gap": 0.25 },
+    { "do": "check", "what": "message field holds Your move and a space", "target": { "id": "messageBodyField", "type": "textField", "app": "messages" }, "value": "Your move " },
+    { "do": "tap", "name": "globe to UniMagic (warm-up)", "target": { "label": "Next keyboard", "type": "button", "app": "messages" } },
+    { "do": "waitFor", "target": { "key": "a" }, "gone": true },
+    { "do": "wait", "seconds": 3.5 },
+    { "do": "tap", "name": "globe back to system (warm-up)", "target": { "label": "Next keyboard", "type": "button", "app": "messages" } },
+    { "do": "waitFor", "target": { "key": "a" } },
+    { "do": "wait", "seconds": 1.5 }
+  ],
+  "film": [
+    { "do": "frame", "name": "field", "target": { "id": "messageBodyField", "type": "textField", "app": "messages" } },
+    { "do": "tap", "name": "globe", "target": { "label": "Next keyboard", "type": "button", "app": "messages" } },
+    { "do": "wait", "seconds": 0.4 },
+    { "do": "tap", "name": "search", "target": { "offset": "search rail" } },
+    { "do": "wait", "seconds": 0.25 },
+    { "do": "typeUnimagic", "text": "knight", "gap": 0.16 },
+    { "do": "wait", "seconds": 0.45 },
+    { "do": "mark", "name": "results" },
+    { "do": "tap", "name": "tile", "target": { "offset": "result 4" }, "answersAt": "up" },
+    { "do": "check", "what": "message field holds Your move ♞", "target": { "id": "messageBodyField", "type": "textField", "app": "messages" }, "value": "Your move ♞", "timeout": 3 },
+    { "do": "mark", "name": "inserted" },
+    { "do": "frame", "name": "field over UniMagic", "target": { "id": "messageBodyField", "type": "textField", "app": "messages" } },
+    { "do": "wait", "seconds": 0.6 }
+  ]
+}

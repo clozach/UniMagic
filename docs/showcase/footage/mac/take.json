@@ -1,0 +1,391 @@
+{
+  "id": "mac",
+  "appearance": "light",
+  "grid": {
+    "columns": 8,
+    "rows": 4,
+    "x": 8,
+    "y": 86,
+    "pitch": 92.5,
+    "tile": 86,
+    "pixelsPerPoint": 2
+  },
+  "stills": [
+    {
+      "name": "summon",
+      "file": "summon.png",
+      "query": "",
+      "settled": false,
+      "count": 200,
+      "selected": 0,
+      "items": [
+        "set:Emojis:full:1F600",
+        "set:Emojis:full:1F603",
+        "set:Emojis:full:1F604",
+        "set:Emojis:full:1F601",
+        "set:Emojis:full:1F606",
+        "set:Emojis:full:1F605",
+        "set:Emojis:full:1F923",
+        "set:Emojis:full:1F602",
+        "set:Emojis:full:1F642",
+        "set:Emojis:full:1F643",
+        "set:Emojis:full:1FAE0",
+        "set:Emojis:full:1F609"
+      ],
+      "actions": [
+        "Paste grinning face",
+        "Paste 😀 and Keep Open",
+        "Copy 😀",
+        "Show Details",
+        "Copy Code Point U+1F600",
+        "Copy JS Escape \\u{1F600}",
+        "Use 😀 as Emojis Exemplar",
+        "Show in Emojis",
+        "Category Settings…",
+        "Teach It a Word…"
+      ]
+    },
+    {
+      "name": "typed-h",
+      "file": "typed-h.png",
+      "query": "h",
+      "settled": false,
+      "count": 200,
+      "selected": 0,
+      "items": [
+        "set:Emojis:full:1F600",
+        "set:Emojis:full:1F603",
+        "set:Emojis:full:1F604",
+        "set:Emojis:full:1F601",
+        "set:Emojis:full:1F606",
+        "set:Emojis:full:1F605",
+        "set:Emojis:full:1F923",
+        "set:Emojis:full:1F602",
+        "set:Emojis:full:1F642",
+        "set:Emojis:full:1F643",
+        "set:Emojis:full:1FAE0",
+        "set:Emojis:full:1F609"
+      ],
+      "actions": [
+        "Paste grinning face",
+        "Paste 😀 and Keep Open",
+        "Copy 😀",
+        "Show Details",
+        "Copy Code Point U+1F600",
+        "Copy JS Escape \\u{1F600}",
+        "Use 😀 as Emojis Exemplar",
+        "Show in Emojis",
+        "Category Settings…",
+        "Teach It a Word…"
+      ]
+    },
+    {
+      "name": "typed-hi",
+      "file": "typed-hi.png",
+      "query": "hi",
+      "settled": false,
+      "count": 200,
+      "selected": 0,
+      "items": [
+        "0068",
+        "16BB",
+        "16BA",
+        "05BA",
+        "0266",
+        "02B1",
+        "210B",
+        "210C",
+        "1BF1",
+        "16BC",
+        "16BD",
+        "2C75"
+      ],
+      "actions": [
+        "Paste LATIN SMALL LETTER H",
+        "Paste h and Keep Open",
+        "Copy h",
+        "Show Details",
+        "Copy Code Point U+0068",
+        "Copy JS Escape \\u{68}",
+        "Use h as Category Exemplar…",
+        "Show in Basic Latin",
+        "Show in Other Glyphs",
+        "Show in Phonetic Alphabet",
+        "Show in Latin",
+        "Category Settings…",
+        "Teach It a Word…"
+      ]
+    },
+    {
+      "name": "typed-hie",
+      "file": "typed-hie.png",
+      "query": "hie",
+      "settled": true,
+      "count": 200,
+      "selected": 0,
+      "items": [
+        "3072",
+        "1202",
+        "13AF",
+        "1437",
+        "1575",
+        "15C1",
+        "30D2",
+        "32EA",
+        "A526",
+        "31F6",
+        "AB7F",
+        "FF8B"
+      ],
+      "actions": [
+        "Paste HIRAGANA LETTER HI",
+        "Paste ひ and Keep Open",
+        "Copy ひ",
+        "Show Details",
+        "Copy Code Point U+3072",
+        "Copy JS Escape \\u{3072}",
+        "Use ひ as Category Exemplar…",
+        "Show in Other Glyphs",
+        "Show in Hiragana",
+        "Category Settings…",
+        "Teach It a Word…"
+      ]
+    },
+    {
+      "name": "typed-hier",
+      "file": "typed-hier.png",
+      "query": "hier",
+      "settled": true,
+      "count": 58,
+      "selected": 0,
+      "items": [
+        "10F2",
+        "10C2",
+        "A270",
+        "1CB2",
+        "11F5",
+        "11F6",
+        "11F7",
+        "11F8",
+        "A26F",
+        "1112",
+        "11C2",
+        "314E"
+      ],
+      "actions": [
+        "Paste GEORGIAN LETTER HIE",
+        "Paste ჲ and Keep Open",
+        "Copy ჲ",
+        "Show Details",
+        "Copy Code Point U+10F2",
+        "Copy JS Escape \\u{10F2}",
+        "Use ჲ as Category Exemplar…",
+        "Show in Other Glyphs",
+        "Show in Georgian",
+        "Category Settings…",
+        "Teach It a Word…"
+      ]
+    },
+    {
+      "name": "typed-hiero",
+      "file": "typed-hiero.png",
+      "query": "hiero",
+      "settled": true,
+      "count": 32,
+      "selected": 0,
+      "items": [
+        "10980",
+        "10981",
+        "10982",
+        "10983",
+        "10984",
+        "10985",
+        "10986",
+        "10988",
+        "10989",
+        "1098A",
+        "1098C",
+        "1098E"
+      ],
+      "actions": [
+        "Paste MEROITIC HIEROGLYPHIC LETTER A",
+        "Paste 𐦀 and Keep Open",
+        "Copy 𐦀",
+        "Show Details",
+        "Copy Code Point U+10980",
+        "Copy JS Escape \\u{10980}",
+        "Use 𐦀 as Category Exemplar…",
+        "Show in Other Glyphs",
+        "Show in Meroitic Hieroglyphs",
+        "Category Settings…",
+        "Teach It a Word…"
+      ]
+    }
+  ],
+  "tiles": {
+    "still": "typed-hiero",
+    "by": "right",
+    "tiles": [
+      {
+        "index": 0,
+        "code": "U+10980",
+        "name": "MEROITIC HIEROGLYPHIC LETTER A"
+      },
+      {
+        "index": 1,
+        "code": "U+10981",
+        "name": "MEROITIC HIEROGLYPHIC LETTER E"
+      },
+      {
+        "index": 2,
+        "code": "U+10982",
+        "name": "MEROITIC HIEROGLYPHIC LETTER I"
+      },
+      {
+        "index": 3,
+        "code": "U+10983",
+        "name": "MEROITIC HIEROGLYPHIC LETTER O"
+      },
+      {
+        "index": 4,
+        "code": "U+10984",
+        "name": "MEROITIC HIEROGLYPHIC LETTER YA"
+      },
+      {
+        "index": 5,
+        "code": "U+10985",
+        "name": "MEROITIC HIEROGLYPHIC LETTER WA"
+      },
+      {
+        "index": 6,
+        "code": "U+10986",
+        "name": "MEROITIC HIEROGLYPHIC LETTER BA"
+      },
+      {
+        "index": 7,
+        "code": "U+10988",
+        "name": "MEROITIC HIEROGLYPHIC LETTER PA"
+      },
+      {
+        "index": 8,
+        "code": "U+10989",
+        "name": "MEROITIC HIEROGLYPHIC LETTER MA"
+      },
+      {
+        "index": 9,
+        "code": "U+1098A",
+        "name": "MEROITIC HIEROGLYPHIC LETTER NA"
+      },
+      {
+        "index": 10,
+        "code": "U+1098C",
+        "name": "MEROITIC HIEROGLYPHIC LETTER NE"
+      },
+      {
+        "index": 11,
+        "code": "U+1098E",
+        "name": "MEROITIC HIEROGLYPHIC LETTER RA"
+      },
+      {
+        "index": 12,
+        "code": "U+10990",
+        "name": "MEROITIC HIEROGLYPHIC LETTER LA"
+      },
+      {
+        "index": 13,
+        "code": "U+10991",
+        "name": "MEROITIC HIEROGLYPHIC LETTER KHA"
+      },
+      {
+        "index": 14,
+        "code": "U+10992",
+        "name": "MEROITIC HIEROGLYPHIC LETTER HHA"
+      },
+      {
+        "index": 15,
+        "code": "U+10993",
+        "name": "MEROITIC HIEROGLYPHIC LETTER SA"
+      },
+      {
+        "index": 16,
+        "code": "U+10995",
+        "name": "MEROITIC HIEROGLYPHIC LETTER SE"
+      },
+      {
+        "index": 17,
+        "code": "U+10996",
+        "name": "MEROITIC HIEROGLYPHIC LETTER KA"
+      },
+      {
+        "index": 18,
+        "code": "U+10997",
+        "name": "MEROITIC HIEROGLYPHIC LETTER QA"
+      },
+      {
+        "index": 19,
+        "code": "U+10998",
+        "name": "MEROITIC HIEROGLYPHIC LETTER TA"
+      },
+      {
+        "index": 20,
+        "code": "U+1099A",
+        "name": "MEROITIC HIEROGLYPHIC LETTER TE"
+      },
+      {
+        "index": 21,
+        "code": "U+1099C",
+        "name": "MEROITIC HIEROGLYPHIC LETTER TO"
+      },
+      {
+        "index": 22,
+        "code": "U+1099D",
+        "name": "MEROITIC HIEROGLYPHIC LETTER DA"
+      },
+      {
+        "index": 23,
+        "code": "U+1099E",
+        "name": "MEROITIC HIEROGLYPHIC SYMBOL VIDJ"
+      },
+      {
+        "index": 24,
+        "code": "U+10987",
+        "name": "MEROITIC HIEROGLYPHIC LETTER BA-2"
+      },
+      {
+        "index": 25,
+        "code": "U+1098B",
+        "name": "MEROITIC HIEROGLYPHIC LETTER NA-2"
+      },
+      {
+        "index": 26,
+        "code": "U+1098D",
+        "name": "MEROITIC HIEROGLYPHIC LETTER NE-2"
+      },
+      {
+        "index": 27,
+        "code": "U+1098F",
+        "name": "MEROITIC HIEROGLYPHIC LETTER RA-2"
+      },
+      {
+        "index": 28,
+        "code": "U+10994",
+        "name": "MEROITIC HIEROGLYPHIC LETTER SA-2"
+      },
+      {
+        "index": 29,
+        "code": "U+10999",
+        "name": "MEROITIC HIEROGLYPHIC LETTER TA-2"
+      },
+      {
+        "index": 30,
+        "code": "U+1099B",
+        "name": "MEROITIC HIEROGLYPHIC LETTER TE-2"
+      },
+      {
+        "index": 31,
+        "code": "U+1099F",
+        "name": "MEROITIC HIEROGLYPHIC SYMBOL VIDJ-2"
+      }
+    ]
+  }
+}

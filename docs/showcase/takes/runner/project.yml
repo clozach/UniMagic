@@ -1,0 +1,26 @@
+name: ShowcaseTake
+options:
+  deploymentTarget:
+    iOS: '18.0'
+targets:
+  ShowcaseTake:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: .
+        includes: ['*.swift']
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clozach.unimagic.showcase-take
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: '5.0'
+        CODE_SIGNING_ALLOWED: NO
+        SWIFT_OBJC_BRIDGING_HEADER: EventRecord.h
+        OTHER_LDFLAGS: -framework XCUIAutomation
+schemes:
+  ShowcaseTake:
+    build:
+      targets:
+        ShowcaseTake: all
+    test:
+      targets: [ShowcaseTake]

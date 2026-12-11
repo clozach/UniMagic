@@ -1,0 +1,239 @@
+{
+  "film": {
+    "width": 1920,
+    "height": 1080,
+    "framesPerSecond": 30,
+    "samples": 12,
+    "shutter": 0.5,
+    "vignetteInner": 0.55,
+    "vignetteRadius": 1.25,
+    "anisotropy": 16,
+    "quality": 16,
+    "effort": "medium"
+  },
+  "palette": {
+    "paper": "#F3EEE5",
+    "paperRaised": "#E8DFD1",
+    "ink": "#3D2F25",
+    "terracotta": "#A65A36",
+    "ember": "#C25A3C",
+    "glow": "#FFE9B0",
+    "coral": "#DD7462",
+    "powder": "#93B4D1",
+    "moss": "#92C3A4",
+    "marigold": "#E8AE45",
+    "rose": "#E3A3A6",
+    "night": "#221C17",
+    "nightRaised": "#2F2721",
+    "nightInk": "#EBDDC8",
+    "nightGlow": "#F2C169",
+    "white": "#FFFFFF",
+    "black": "#000000",
+    "titanium": "#3A3633",
+    "warmLight": "#FFF4E2",
+    "coolLight": "#DCE6F2",
+    "duskLight": "#7A9CBD",
+    "hatGraphite": "#3B3936",
+    "hatGraphiteDeep": "#1E1D1C",
+    "hatPewter": "#7A7671",
+    "hatSilver": "#EEECE6",
+    "hatSilverDim": "#C8C5BE",
+    "hatRope": "#B4B0A8",
+    "hatLining": "#121110",
+    "skyMiddle": "#F1E9DC",
+    "skyBottom": "#B9A891",
+    "keycap": "#D2C5B0",
+    "keyWell": "#A89880",
+    "panelEdge": "#D8D2CA",
+    "sweepLight": "#FFF1D0"
+  },
+  "environment": {
+    "top": "white",
+    "middle": "skyMiddle",
+    "bottom": "skyBottom",
+    "pixels": 512
+  },
+  "day": {
+    "background": "paper",
+    "floor": "paper",
+    "floorReflection": 0.0,
+    "environment": 1.25,
+    "key": 950,
+    "keyTint": "warmLight",
+    "fill": 260,
+    "fillTint": "coolLight",
+    "shadow": 0.42,
+    "bloom": 0.15,
+    "bloomThreshold": 1.1,
+    "exposure": 0.0,
+    "fogStart": 14,
+    "fogEnd": 72,
+    "vignette": 0.0,
+    "ember": 0.0
+  },
+  "night": {
+    "background": "night",
+    "floor": "nightRaised",
+    "floorReflection": 0.18,
+    "environment": 0.32,
+    "key": 760,
+    "keyTint": "warmLight",
+    "fill": 180,
+    "fillTint": "duskLight",
+    "shadow": 0.6,
+    "bloom": 0.85,
+    "bloomThreshold": 0.82,
+    "exposure": 0.0,
+    "fogStart": 12,
+    "fogEnd": 64,
+    "vignette": 0.3,
+    "ember": 0.55
+  },
+  "lens": {
+    "fieldOfView": 29.4,
+    "fStop": 2.4,
+    "focalLength": 50,
+    "apertureBlades": 7,
+    "bloomBlur": 14,
+    "occlusion": 0.9,
+    "occlusionRadius": 0.14,
+    "near": 0.05,
+    "far": 300,
+    "focusPower": 2
+  },
+  "light": {
+    "pitch": -1.02,
+    "yaw": 0.62,
+    "shadowRadius": 5,
+    "shadowSamples": 16,
+    "shadowMap": 4096,
+    "fillPitch": -0.5,
+    "fillYaw": -2.2,
+    "shadowReach": 30,
+    "cascades": 3
+  },
+  "solid": {
+    "depth": 0.3,
+    "chamfer": 0.045,
+    "flatness": 0.004,
+    "roughness": 0.36,
+    "sideRoughness": 0.55,
+    "sideShade": 0.32
+  },
+  "phone": {
+    "height": 1.6,
+    "depth": 0.0896,
+    "bezel": 0.016,
+    "corner": 0.1568,
+    "screenCorner": 0.144,
+    "edge": 0.0256,
+    "body": "titanium",
+    "roughness": 0.3,
+    "metalness": 0.9,
+    "lift": 0.00064,
+    "flatness": 0.00064,
+    "cornerSegments": 24
+  },
+  "cue": {
+    "disc": 20,
+    "ringFrom": 22,
+    "ringTo": 58,
+    "ringWidth": 5,
+    "ringSeconds": 0.3,
+    "ringLeast": 0.12,
+    "ringLift": 0.006,
+    "lead": 0.1,
+    "fade": 0.08,
+    "pressed": 0.84,
+    "fill": "ink",
+    "rim": "white",
+    "edge": "ink",
+    "edgeWidth": 1.5,
+    "edgeAlpha": 0.4,
+    "fillAlpha": 0.42,
+    "lift": 0.00096,
+    "pool": 3,
+    "arrive": 1.3,
+    "arrivePower": 3,
+    "ringPower": 3,
+    "ringFadePower": 2
+  },
+  "spark": {
+    "star": "✦",
+    "face": "ZapfDingbatsITC",
+    "colours": [
+      "coral",
+      "powder",
+      "moss",
+      "marigold",
+      "rose"
+    ],
+    "countLow": 14,
+    "countHigh": 20,
+    "sizeLow": 0.02,
+    "sizeHigh": 0.08,
+    "reachLow": 0.176,
+    "reachHigh": 0.384,
+    "secondsLow": 0.6,
+    "secondsHigh": 0.95,
+    "spin": 1.2,
+    "depth": 0.06,
+    "glow": 1.0,
+    "lean": 0.256,
+    "leanLeast": 0.2,
+    "travelPower": 2.0,
+    "swell": {
+      "from": 0.2,
+      "peak": 1.1,
+      "to": 0.6,
+      "peakAt": 0.18,
+      "fadeFrom": 0.6
+    }
+  },
+  "drift": {
+    "axes": [
+      [
+        {
+          "rate": 1.31,
+          "offset": 1,
+          "share": 0.6
+        },
+        {
+          "rate": 2.87,
+          "offset": 1.7,
+          "share": 0.4
+        }
+      ],
+      [
+        {
+          "rate": 1.73,
+          "offset": 2.3,
+          "share": 0.6
+        },
+        {
+          "rate": 3.19,
+          "offset": 0.7,
+          "share": 0.4
+        }
+      ],
+      [
+        {
+          "rate": 1.11,
+          "offset": 3.1,
+          "share": 0.6
+        },
+        {
+          "rate": 2.41,
+          "offset": 1.3,
+          "share": 0.4
+        }
+      ]
+    ]
+  },
+  "floor": {
+    "reflectionFalloff": 0.8,
+    "shadowLift": 0.002,
+    "shadowSpan": 400
+  },
+  "veil": "night"
+}
