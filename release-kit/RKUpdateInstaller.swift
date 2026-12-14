@@ -1,7 +1,5 @@
 import Foundation
 
-/// Puts a verified copy in place of the running one, reusing the installer's transaction:
-/// the old copy goes to the Trash with a receipt, and the receipt can bring it back.
 enum UpdateInstaller {
     static func trash(_ url: URL) throws -> URL {
         var result: NSURL?
@@ -10,7 +8,6 @@ enum UpdateInstaller {
         return result as URL
     }
 
-    /// Returns the receipt that undoes this install. On failure the previous copy is put back.
     static func install(_ staged: URL, over target: URL, identifier: String, receipts: URL,
                         configuration: ReleaseConfiguration = .clipEdge,
                         trash: (URL) throws -> URL = UpdateInstaller.trash,
@@ -37,7 +34,6 @@ enum UpdateInstaller {
         return receipt
     }
 
-    /// Reads current bytes rather than Bundle's cached metadata at the destructive boundary.
     private static func requireReplaceable(_ target: URL, configuration: ReleaseConfiguration) throws {
         guard FileManager.default.fileExists(atPath: target.path) else { return }
         let data = try Data(contentsOf: target.appendingPathComponent("Contents/Info.plist"))
@@ -52,8 +48,6 @@ enum UpdateInstaller {
     private static func rollbackReceipt(_ receipt: URL, expectedTarget: URL?, configuration: ReleaseConfiguration) throws -> InstallReceipt {
         let decoded = try JSONDecoder().decode(InstallReceipt.self, from: Data(contentsOf: receipt))
         if let target = expectedTarget?.resolvingSymlinksInPath().standardizedFileURL.path {
-            // URL equality also compares directory hints, which can change after
-            // installing a bundle. Bind the normalized filesystem location.
             guard decoded.target.resolvingSymlinksInPath().standardizedFileURL.path == target,
                   decoded.replaced.allSatisfy({ $0.original.resolvingSymlinksInPath().standardizedFileURL.path == target }) else {
                 throw installationError("This receipt belongs to a different app location")
@@ -64,7 +58,6 @@ enum UpdateInstaller {
         return decoded
     }
 
-    /// True while the copy this receipt replaced is still in the Trash and its destinations are permitted.
     static func canGoBack(using receipt: URL, expectedTarget: URL? = nil,
                           configuration: ReleaseConfiguration = .clipEdge) -> Bool {
         guard let decoded = try? rollbackReceipt(receipt, expectedTarget: expectedTarget, configuration: configuration) else { return false }
@@ -82,8 +75,6 @@ enum UpdateInstaller {
         catch { throw UpdateFailure.cannotGoBack(error.localizedDescription) }
     }
 
-    /// Opens `app` once this process has exited. ClipEdge keeps one running copy (the oldest wins),
-    /// so the new copy has to start after this one is gone. Gives up waiting after a minute.
     static func reopenAfterExit(_ app: URL, pid: Int32 = ProcessInfo.processInfo.processIdentifier) {
         let script = #"i=0; while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.1; i=$((i+1)); done; exec /usr/bin/open "$2""#
         let process = Process()

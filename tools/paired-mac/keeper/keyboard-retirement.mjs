@@ -1,5 +1,3 @@
-// Manual PowWorm cutover. Every old domain is archived before the old extension
-// disappears. The keeper continues to require the original targets for renewal.
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -27,9 +25,6 @@ async function requireIdleKeyboards(io){
 }
 function assertSnapshot(files){demand(Object.keys(files).length===paths.length&&paths.every(p=>files[p]),'Both complete keyboard stores required');}
 
-// Copy only if the destination still matches the last verified import. A retry
-// may finish an interrupted copy if every file is either the old or desired byte
-// sequence. Independent app settings are in a separate container and never copied.
 export async function catchUpKeyboard(baselinePath,io={}) {
  const baseline=readReceipt(baselinePath).after;demand(baseline,'Verified migration receipt required');
  const lock=takeLock();demand(lock,'Another installation/renewal is active');

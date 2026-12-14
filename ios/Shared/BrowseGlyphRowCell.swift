@@ -1,23 +1,19 @@
 import UIKit
 
-/// UIKit recycles one button for each column instead of creating a SwiftUI host
-/// for every row that crosses the viewport during a fling.
 final class BrowseGlyphRowCell: UITableViewCell {
-    private var tiles: [UIButton] = []
+    private var tiles: [GlyphTile] = []
     private var items: [PickerGlyphItem?] = []
     var pick: ((PickerGlyphItem) -> Void)?
     var details: ((PickerGlyphItem) -> Void)?
+    var hasGlyphs: Bool { tiles.contains { !$0.isHidden } }
 
-    func configure(items: [PickerGlyphItem?], columns: Int, inserts: Bool, enabled: Bool) {
+    func configure(items: [PickerGlyphItem?], columns: Int, inserts: Bool, enabled: Bool, showSelectionBoxes: Bool) {
         self.items = items
         if tiles.count != columns {
             for tile in tiles { tile.removeFromSuperview() }
             tiles = (0..<columns).map { index in
-                let tile = UIButton(type: .custom)
+                let tile = GlyphTile()
                 tile.tag = index
-                tile.titleLabel?.adjustsFontSizeToFitWidth = true
-                tile.titleLabel?.minimumScaleFactor = 0.15
-                tile.setTitleColor(.label, for: .normal)
                 tile.addTarget(self, action: #selector(picked(_:)), for: .touchUpInside)
                 tile.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(held(_:))))
                 tile.accessibilityCustomActions = [UIAccessibilityCustomAction(name: "Details") { [weak self] _ in
@@ -33,8 +29,9 @@ final class BrowseGlyphRowCell: UITableViewCell {
             guard let item = item(index) else { tile.isHidden = true; continue }
             tile.isHidden = false; tile.isEnabled = enabled
             let glyph = item.glyph, label = GlyphDisplay.label(glyph)
-            tile.setTitle(label, for: .normal)
-            tile.titleLabel?.font = label == glyph.symbol || label.hasPrefix("◌") ? .systemFont(ofSize: 30) : .preferredFont(forTextStyle: .caption1)
+            let shape = GlyphDisplay.showsShape(glyph.symbol)
+            tile.face.show(label, font: shape ? GlyphDisplay.font(for: glyph.symbol, size: 30) : .preferredFont(forTextStyle: .caption1),
+                           outlined: shape && showSelectionBoxes)
             tile.accessibilityLabel = glyph.name
             tile.accessibilityHint = inserts ? "Inserts character" : "Copies character"
             tile.accessibilityIdentifier = "glyph-" + glyph.id
@@ -49,9 +46,22 @@ final class BrowseGlyphRowCell: UITableViewCell {
         }
     }
     private func item(_ index: Int) -> PickerGlyphItem? { items.indices.contains(index) ? items[index] : nil }
-    @objc private func picked(_ tile: UIButton) { if let item = item(tile.tag) { pick?(item) } }
+    @objc private func picked(_ tile: GlyphTile) {
+        guard let item = item(tile.tag) else { return }
+        pick?(item)
+        if let window { Sparkle.burst(in: window, at: contentView.convert(tile.center, to: window)) }
+    }
+    func emanate(from origin: CGPoint, reach: CGFloat) {
+        for tile in tiles where !tile.isHidden {
+            let dx = origin.x - tile.center.x, dy = origin.y - tile.center.y, rest = tile.alpha
+            tile.transform = CGAffineTransform(translationX: dx * 0.3, y: dy * 0.3).scaledBy(x: 0.3, y: 0.3); tile.alpha = 0
+            UIView.animate(withDuration: 0.5, delay: Double(min(1, hypot(dx, dy) / max(1, reach))) * 0.22, usingSpringWithDamping: 0.78, initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                tile.transform = .identity; tile.alpha = rest
+            }
+        }
+    }
     @objc private func held(_ recognizer: UILongPressGestureRecognizer) {
-        guard recognizer.state == .began, let tile = recognizer.view as? UIButton, let item = item(tile.tag) else { return }
+        guard recognizer.state == .began, let tile = recognizer.view as? GlyphTile, let item = item(tile.tag) else { return }
         details?(item)
     }
 }

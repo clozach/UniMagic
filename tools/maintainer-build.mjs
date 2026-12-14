@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Public release builds never acquire a machine-local publishing capability. */
 export function configureMaintainer(root, app) {
   if (process.env.UNIMAGIC_RELEASE_BUILD === '1' || process.env.UNIMAGIC_MAINTAINER === '0') return;
   let canonical = false;
@@ -10,7 +9,7 @@ export function configureMaintainer(root, app) {
     const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     canonical = root === join(git(['rev-parse', '--show-toplevel']), 'projects/unimagic/src')
       && ['git@github.com:clozach/amaanah.git', 'https://github.com/clozach/amaanah.git'].includes(git(['remote', 'get-url', 'origin']));
-  } catch { /* Ordinary portable source is not required to be a Git checkout. */ }
+  } catch {  }
   if (!canonical && process.env.UNIMAGIC_MAINTAINER !== '1') return;
   const helper = join(root, 'tools/publisher.sh');
   if (!existsSync(helper) || lstatSync(helper).isSymbolicLink()) throw Error('Maintainer publishing needs the local regular helper.');

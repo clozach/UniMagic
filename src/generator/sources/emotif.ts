@@ -17,9 +17,7 @@ export const EMOTIF_PATH = process.env.UNIMAGIC_EMOTIF_SOURCE
 
 export interface EmotifEntry {
   shortname: string;
-  /** normalized (strict) hexseq — may not match a modern RGI key directly */
   hexseq: string;
-  /** raw unicode spelling from the seed, for diagnostics */
   rawUnicode: string;
   name: string;
   keywords: string[];

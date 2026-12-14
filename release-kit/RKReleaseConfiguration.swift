@@ -2,7 +2,6 @@ import Foundation
 
 enum MaintainerUpdatePolicy { case allowPublicReleases, preserveBuild }
 
-/// Product identity and trusted maintainer capability supplied by each host.
 struct ReleaseConfiguration {
     var productName: String
     var bundleIdentifier: String
@@ -10,14 +9,11 @@ struct ReleaseConfiguration {
     var infoPrefix: String
     var supportFolder: String
     var releasePage: URL
-    /// Exact helper suffix permitted by this product's local maintainer build.
     var publisherToolSuffix: String
 
-    /// Set only for clients reading an array of stable GitHub releases.
     var stableArchiveTemplate: String? = nil
     var maintainerUpdatePolicy: MaintainerUpdatePolicy = .allowPublicReleases
 
-    /// This build identity survives a missing publisher helper and legacy feed metadata.
     func preservesMaintainerBuild(info: [String: Any]) -> Bool {
         maintainerUpdatePolicy == .preserveBuild && info[infoPrefix + "PublisherEnabled"] as? Bool == true
     }

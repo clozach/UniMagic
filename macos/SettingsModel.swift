@@ -2,7 +2,8 @@ import SwiftUI
 
 @MainActor final class SettingsModel: ObservableObject {
   let release = ReleaseSettings()
-  let phoneUpdates = PhoneUpdateService()
+  let phoneSigning = PhoneSigningService()
+  let loginItem = LoginItem()
   @Published var categories: [Category] = []
   @Published var message = ""
   private var bridge: DesktopBridge?

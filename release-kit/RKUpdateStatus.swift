@@ -1,18 +1,17 @@
 import Foundation
 
-/// One row of the Updates menu, in display order.
 enum UpdateMenuRow: Equatable {
     case status(String)
     case automatic(isOn: Bool)
     case check(enabled: Bool)
     case install(String)
+    case copyReviewPrompt
     case whatsNew(String)
     case goBack(String)
     case getRelease
     case separator
 }
 
-/// Every sentence the updater shows, in one place.
 enum UpdateStatus {
     struct Snapshot {
         var productName: String = "ClipEdge"
@@ -83,7 +82,6 @@ enum UpdateStatus {
         }
     }
 
-    /// A short note after "Updates" in the menu, shown only when something is worth a glance.
     static func badge(_ snapshot: Snapshot) -> String? {
         guard case .available = snapshot.availability else { return nil }
         if case .ready(let staged) = snapshot.phase { return "\(staged.release.version) ready" }
@@ -99,7 +97,9 @@ enum UpdateStatus {
         case .available:
             rows += [.separator, .automatic(isOn: snapshot.preference == .automatic)]
             switch snapshot.phase {
-            case .ready(let staged): rows.append(.install("Install \(snapshot.productName) \(staged.release.version) and Reopen"))
+            case .ready(let staged):
+                rows.append(.install("Install \(snapshot.productName) \(staged.release.version) and Reopen"))
+                if snapshot.preference != .automatic { rows.append(.copyReviewPrompt) }
             case .resting: rows.append(.check(enabled: true))
             case .checking, .downloading: rows.append(.check(enabled: false))
             }
@@ -115,6 +115,41 @@ enum UpdateStatus {
             if !extra.isEmpty { rows += [.separator] + extra }
         }
         return rows
+    }
+
+    static let reviewPromptTitle = "Copy Review Prompt"
+
+    static func releaseTag(_ version: AppVersion) -> String {
+        let parts = version.parts + Array(repeating: 0, count: max(0, 3 - version.parts.count))
+        return "v" + parts.map(String.init).joined(separator: ".")
+    }
+
+    static func compareLink(page: URL?, from installed: AppVersion, to target: AppVersion) -> URL? {
+        guard let page, page.scheme == "https", page.host == "github.com" else { return nil }
+        let parts = page.path.split(separator: "/")
+        guard parts.count >= 3, parts[2] == "releases" else { return nil }
+        return URL(string: "https://github.com/\(parts[0])/\(parts[1])/compare/\(releaseTag(installed))...\(releaseTag(target))")
+    }
+
+    static func reviewPrompt(productName: String, installed: AppVersion, staged: StagedUpdate) -> String {
+        let release = staged.release
+        let signed = release.signed
+        let unknown = "not recorded by this copy"
+        let signature = signed == nil
+            ? "not checked. This copy has no publisher key, so it relies on Apple's code signature alone."
+            : "checked and valid. The release description is signed by the \(productName) publisher, and the downloaded archive matches it."
+        return [
+            "I use \(productName) on my Mac. It offers to update itself from version \(installed) to version \(release.version).",
+            "Please review this update and answer in plain language. Start with \"Install\" or \"Do not install\", then explain why in one short paragraph.",
+            "",
+            "Release page: \(release.page?.absoluteString ?? "not given")",
+            "Changes since my version: \(compareLink(page: release.page, from: installed, to: release.version)?.absoluteString ?? "not available")",
+            "SHA-256 of the downloaded app archive: \(signed?.archiveSHA256 ?? unknown)",
+            "Source digest recorded by the publisher: \(signed?.sourceDigest ?? unknown)",
+            "Publisher's signature: \(signature)",
+            "",
+            "Look through the changes for anything that sends my information somewhere new, asks for new permissions, installs other software, or does something the release notes do not mention. If you cannot open the links, say so instead of guessing.",
+        ].joined(separator: "\n")
     }
 
     private static func currentRecord(_ snapshot: Snapshot) -> UpdateRecord? {

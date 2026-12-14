@@ -7,6 +7,7 @@ struct GlyphDetails: View {
     let host: PickerHost
     let destination: (String) -> Void
     @State private var word = ""
+    @State private var addingToCollection = false
     @State private var categoryRoute: GlyphCategoryRoute?
     @State private var contexts: [BrowseContextTarget] = []
     @State private var chosenSymbolCategoryID: String?
@@ -17,11 +18,32 @@ struct GlyphDetails: View {
                 Section {
                     Button { model.picked(item, destination: destination, feedback: host.inserts ? "Inserted" : "Copied") } label: {
                         HStack(spacing: 12) {
-                            Text(GlyphDisplay.label(glyph)).font(.largeTitle).lineLimit(1).minimumScaleFactor(0.2).frame(width: 52)
+                            let label = GlyphDisplay.label(glyph), font = UIFont.preferredFont(forTextStyle: .largeTitle)
+                            GlyphFaceView(text: label, font: GlyphDisplay.font(for: glyph.symbol, size: font.pointSize),
+                                          outlined: model.showsSelectionBoxes && GlyphDisplay.showsShape(glyph.symbol))
+                                .frame(width: 52, height: ceil(font.lineHeight))
                             Text(glyph.name).fixedSize(horizontal: false, vertical: true)
-                        }
+                        }.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                     }.frame(minHeight: 44).accessibilityIdentifier("detail-pick-character")
                     Text(glyph.id.uppercased()).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                    if let colors = glyph.colors {
+                        LabeledContent("Colors", value: (colors.first ?? "").capitalized + colors.dropFirst().map { ", " + $0 }.joined()).accessibilityIdentifier("detail-colors")
+                    }
+                }
+                if host == .standaloneApp {
+                    Section {
+                        Button { addingToCollection = true } label: {
+                            Label("Add to collection", systemImage: "rectangle.stack.badge.plus")
+                        }.accessibilityIdentifier("detail-add-to-collection")
+                        if let origin = item.origin, let id = model.categories.first(where: { $0.id == origin.categoryID })?.collectionID,
+                           let collection = model.storedCollections.first(where: { $0.id == id }) {
+                            Button(role: .destructive) {
+                                model.removeGlyph(glyph.id, from: id)
+                                dismiss()
+                            } label: { Label("Remove from " + collection.name, systemImage: "minus.circle") }
+                                .accessibilityIdentifier("detail-remove-from-collection")
+                        }
+                    }
                 }
                 GlyphCategoryActions(model: model, item: item, targets: contexts, chosenSymbolCategoryID: chosenSymbolCategoryID,
                                      route: $categoryRoute, assignSymbol: assignSymbol)
@@ -60,6 +82,7 @@ struct GlyphDetails: View {
             let values = await model.contexts(for: glyph, origin: item.origin)
             if !Task.isCancelled { contexts = values }
         }
+            .sheet(isPresented: $addingToCollection) { AddToCollection(model: model, glyph: glyph) }
             .sheet(item: $categoryRoute) { route in
                 CategoryDestinationPicker(title: route.id == "context" ? "Show in category" : "Use as category symbol",
                                           categories: destinationCategories(route)) { category in
@@ -88,7 +111,7 @@ struct GlyphDetails: View {
             if let relative = model.glyph(id) {
                 Button { model.openDetails(.search(relative)) } label: {
                     HStack(spacing: 12) {
-                        Text(GlyphDisplay.label(relative)).lineLimit(1).minimumScaleFactor(0.2).frame(width: 44)
+                        Text(GlyphDisplay.label(relative)).font(Font(GlyphDisplay.font(for: relative.symbol, size: 20))).lineLimit(1).minimumScaleFactor(0.2).frame(width: 44)
                         Text(relative.name).fixedSize(horizontal: false, vertical: true)
                     }
                 }.frame(minHeight: 44).accessibilityIdentifier("detail-relative-" + id)

@@ -1,7 +1,8 @@
 import XCTest
 final class RotationUITests: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: "com.clozach.unimagic")
-    func testStandaloneRotationPreservesBrowseAndSearch() {
+    func testStandaloneRotationPreservesBrowseAndSearch() throws {
+        throw XCTSkip("The iPhone app is portrait only since 1.0.10; restore with the landscape orientations in project.yml")
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
@@ -32,7 +33,7 @@ final class RotationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Copied ©️"].waitForExistence(timeout: 5))
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(wait { self.app.frame.height > self.app.frame.width })
-        XCTAssertTrue(app.navigationBars["Unimagic"].exists, "Portrait restores the app title")
+        XCTAssertTrue(app.descendants(matching: .any)["app-title"].firstMatch.exists, "Portrait restores the app title")
         XCTAssertTrue(table.buttons["glyph-00A9"].isHittable)
         app.buttons["Clear search"].firstMatch.tap()
         table.swipeUp()

@@ -32,13 +32,10 @@ restore_or_clean() {
 }
 trap restore_or_clean EXIT
 
-# Annual runs explicitly re-fetch immutable, pinned URLs. fetch.ts validates
-# SHA-256 before atomically replacing any verified cache entry.
 UNIMAGIC_REFRESH_SOURCES=1 pnpm run gen
 pnpm test
 pnpm run typecheck
 
-# Attribution is a release gate, not a prose reminder.
 seeds_root=seeds
 [[ -d "$seeds_root" ]] || seeds_root=../seeds
 test -f "$seeds_root/GLYPHFINDER-NOTICE.md"
@@ -47,8 +44,6 @@ test -f licenses/MiniSearch-LICENSE.txt
 grep -Fq "Unicode" THIRD_PARTY_NOTICES.md
 grep -Fq "emojibase" THIRD_PARTY_NOTICES.md
 
-# Build twice and require byte identity: the gzipped corpus is inlined, so this
-# proves the production artifact is reproducible from the accepted inputs.
 node esbuild.macos.mjs
 cp macos/build/bridge.cjs "$regen_scratch/bridge.first-build.cjs"
 node esbuild.macos.mjs

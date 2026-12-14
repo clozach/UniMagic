@@ -42,7 +42,6 @@ import Foundation
         _ = try store.setCategoryEnabled("block:Arrows", enabled: true)
         try require(try store.rows("SELECT payload FROM preferences WHERE id=1").first!["payload"]!.contains("futureMetadata"), "Unknown preference fields preserved")
 
-        // Actual separate processes contend on the same SQLite file.
         var processes: [Process] = []
         for owner in ["app", "keyboard"] {
             let process = Process(); process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0]); process.arguments = ["--writer", directory.path, owner]

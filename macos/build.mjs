@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {execFileSync} from 'node:child_process';
-import {cpSync,mkdirSync,writeFileSync,existsSync,readdirSync,readFileSync} from 'node:fs';
+import {cpSync,mkdirSync,rmSync,writeFileSync,existsSync,readdirSync,readFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildPickerHost} from './build-picker-host.mjs';
@@ -14,7 +14,10 @@ const actualNode=execFileSync(runtime,['-p','process.versions.node'],{encoding:'
 if(actualNode!==expectedNode)throw new Error(`UniMagic runtime must be Node ${expectedNode}, found ${actualNode}. Run with that Node or set UNIMAGIC_NODE to its executable. Existing build preserved.`);
 run(process.execPath,['esbuild.macos.mjs']);
 const output=resolve(process.env.UNIMAGIC_BUILD_DIR??'macos/build'),app=join(output,'UniMagic.app'),resources=join(app,'Contents/Resources'),bin=join(app,'Contents/MacOS');
-mkdirSync(resources,{recursive:true});mkdirSync(bin,{recursive:true});
+run(process.execPath,['branding/build-icons.mjs']);
+// Start clean: a folder a past build left here would otherwise ship in the new app.
+rmSync(app,{recursive:true,force:true});
+mkdirSync(resources,{recursive:true});cpSync('branding/AppIcon.icns',join(resources,'AppIcon.icns'));mkdirSync(bin,{recursive:true});
 cpSync('macos/build/bridge.cjs',join(resources,'bridge.cjs'));cpSync(runtime,join(resources,'node'));
 const nodeLicense=resolve(dirname(runtime),'../LICENSE');
 if(!existsSync(nodeLicense))throw new Error('Exact bundled Node runtime LICENSE is required: '+nodeLicense);
@@ -22,12 +25,12 @@ cpSync(nodeLicense,join(resources,'Node-LICENSE.txt'));
 if(existsSync('licenses'))cpSync('licenses',join(resources,'licenses'),{recursive:true});
 if(existsSync('LICENSE'))cpSync('LICENSE',join(resources,'LICENSE'));
 for(const notice of ['THIRD_PARTY_NOTICES.md','ios/Resources/Notices.txt'])if(existsSync(notice))cpSync(notice,join(resources,notice.split('/').at(-1)));
-run(process.execPath,['esbuild.tinycast.mjs']);
-cpSync('build-tinycast',join(resources,'TinycastExtension'),{recursive:true});
+run(process.execPath,['esbuild.picker.mjs']);
+cpSync('build-picker',join(resources,'PickerCommand'),{recursive:true});
 const version=process.env.BUILD_VERSION??process.env.UNIMAGIC_VERSION??(existsSync('VERSION')?readFileSync('VERSION','utf8').trim():'1.0.0'),build=process.env.BUILD_NUMBER??process.env.UNIMAGIC_BUILD??'1';
-writeFileSync(join(app,'Contents/Info.plist'),`<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>UniMagic</string><key>CFBundleIdentifier</key><string>com.clozach.unimagic.mac</string><key>CFBundleName</key><string>UniMagic</string><key>CFBundleShortVersionString</key><string>${version}</string><key>CFBundleVersion</key><string>${build}</string><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>UniMagic</string><key>CFBundleURLSchemes</key><array><string>unimagic</string></array></dict></array><key>LSUIElement</key><true/><key>LSMinimumSystemVersion</key><string>26.0</string><key>NSHighResolutionCapable</key><true/></dict></plist>`);
-const sources=['App.swift','Bridge.swift','SettingsModel.swift','PickerProcess.swift','DesktopPaste.swift','InvocationShortcut.swift','SettingsView.swift','ReleaseSettings.swift','PhoneUpdateService.swift','FixtureCapture.swift','KeeperCommand.swift'].map(p=>'macos/'+p);
-run('swiftc',['-O','-parse-as-library','-target',process.arch==='arm64'?'arm64-apple-macos26.0':'x86_64-apple-macos26.0',...sources,...readdirSync('release-kit').filter(p=>p.endsWith('.swift')).map(p=>'release-kit/'+p),'-o',join(bin,'UniMagic'),'-framework','AppKit','-framework','SwiftUI','-framework','Carbon','-framework','Security']);
+writeFileSync(join(app,'Contents/Info.plist'),`<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>UniMagic</string><key>CFBundleIdentifier</key><string>com.clozach.unimagic.mac</string><key>CFBundleIconFile</key><string>AppIcon</string><key>CFBundleName</key><string>UniMagic</string><key>CFBundleShortVersionString</key><string>${version}</string><key>CFBundleVersion</key><string>${build}</string><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>UniMagic</string><key>CFBundleURLSchemes</key><array><string>unimagic</string></array></dict></array><key>LSUIElement</key><true/><key>LSMinimumSystemVersion</key><string>26.0</string><key>NSHighResolutionCapable</key><true/></dict></plist>`);
+const sources=['App.swift','Bridge.swift','SettingsModel.swift','PickerProcess.swift','DesktopPaste.swift','InvocationShortcut.swift','LoginItem.swift','SettingsView.swift','ReleaseSettings.swift','PhoneSigningService.swift','FixtureCapture.swift','KeeperCommand.swift','PublishButton.swift','SettingsDesign.swift','SettingsFixtures.swift'].map(p=>'macos/'+p);
+run('swiftc',['-O','-parse-as-library','-target',process.arch==='arm64'?'arm64-apple-macos26.0':'x86_64-apple-macos26.0',...sources,...readdirSync('release-kit').filter(p=>p.endsWith('.swift')).map(p=>'release-kit/'+p),'-o',join(bin,'UniMagic'),'-framework','AppKit','-framework','SwiftUI','-framework','Carbon','-framework','Security','-framework','ServiceManagement']);
 configureMaintainer(root,app);
 const identity=process.env.SIGN_IDENTITY??'-';
 buildPickerHost(app,identity);

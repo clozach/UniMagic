@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// A two-finger shortcut on the picker; the category menu exposes the same actions.
 struct CategorySwipe: UIViewRepresentable {
     let cycle: (Bool) -> Void
     func makeUIView(context: Context) -> SwipeAnchor { SwipeAnchor(cycle: cycle) }

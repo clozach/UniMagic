@@ -1,6 +1,5 @@
 import Foundation
 
-/// Only category visibility crosses app → keyboard; local history/exemplars do not.
 public enum NativeVisibilityAccess: Sendable {
     case local, appPublisher(URL), keyboardReader(URL)
     public static func production(for host: HistoryHost) -> Self {
@@ -21,7 +20,7 @@ struct NativeVisibilityDocument: Codable {
     var schemaVersion = 1
     let catalogueRevision: String
     let categoryVisibility: [String: Bool]
-    init(_ preferences: BrowsePreferences) { catalogueRevision = preferences.catalogueRevision; categoryVisibility = preferences.categoryVisibility }
+    let showSelectionBoxes: Bool?
 }
 
 func effectiveVisibility(_ local: BrowsePreferences, access: NativeVisibilityAccess) throws -> BrowsePreferences {
@@ -30,6 +29,7 @@ func effectiveVisibility(_ local: BrowsePreferences, access: NativeVisibilityAcc
     guard shared.schemaVersion == 1 else { throw NativeStoreError.unsupportedVersion(shared.schemaVersion) }
     var result = local
     result.categoryVisibility = shared.categoryVisibility
+    result.showSelectionBoxes = shared.showSelectionBoxes
     return result
 }
 
@@ -47,6 +47,7 @@ func publishVisibility(_ preferences: BrowsePreferences, access: NativeVisibilit
     raw["schemaVersion"] = 1
     raw["catalogueRevision"] = preferences.catalogueRevision
     raw["categoryVisibility"] = preferences.categoryVisibility
+    raw["showSelectionBoxes"] = preferences.showSelectionBoxes
     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
     try JSONSerialization.data(withJSONObject: raw, options: [.sortedKeys]).write(to: file, options: .atomic)
 }

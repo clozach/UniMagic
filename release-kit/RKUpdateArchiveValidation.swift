@@ -1,8 +1,6 @@
 import Foundation
 import zlib
 
-/// Strict ZIP32 preflight. Metadata, file kinds, geometry and actual inflated
-/// sizes/CRC are checked before ditto is allowed to write a single archive entry.
 enum UpdateArchiveValidation {
     struct Limits {
         var entries = 20_000
@@ -25,8 +23,6 @@ enum UpdateArchiveValidation {
             while cursor < start + size {
                 guard cursor + 4 <= start + size else { try fail() }
                 let kind = try integer(cursor, 2), length = try integer(cursor + 2, 2)
-                // ZIP64 and alternate Unicode path metadata can change what an
-                // extractor sees; accept only the one agreed UTF-8 name.
                 guard ![1, 0x7075, 0x756e, 0x000d].contains(kind), cursor + 4 + length <= start + size else { try fail("unsupported ZIP metadata") }
                 cursor += 4 + length
             }

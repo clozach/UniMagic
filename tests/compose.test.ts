@@ -23,8 +23,6 @@ describe("compose — insert-only (no trigger-word replacement)", () => {
   });
 
   test("consecutive letter-class glyphs stack, never replace each other", () => {
-    // ꪛ = U+AA9B TAI VIET LETTER HIGH BO (a \p{L} letter). The old trigger-word
-    // rule treated it as a typed word and let the next pick eat it. Now it stays.
     expect(insert({ text: "ꪛ", from: 1, to: 1 }, "╳").text).toBe("ꪛ╳");
   });
 

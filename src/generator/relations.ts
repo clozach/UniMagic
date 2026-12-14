@@ -18,13 +18,12 @@ import type { Draft } from "./merge.js";
 import { finalizeKeywords } from "./merge.js";
 import type { Confusables } from "./sources/confusables.js";
 
-/** Bounded per design ("no scroll needed" / "can run long but not unbounded"). */
 export const MAX_TWINS = 24;
 export const MAX_RELATED = 40;
 
 const DIACRITIC_SCRIPTS = new Set(["Latin", "Greek", "Cyrillic"]);
-const GENDER_BASES = [0x1f468, 0x1f469, 0x1f9d1]; // man, woman, person
-const GENDER_SIGNS = [0x2640, 0x2642]; // female, male
+const GENDER_BASES = [0x1f468, 0x1f469, 0x1f9d1];
+const GENDER_SIGNS = [0x2640, 0x2642];
 
 const CURATED_ORDER: CuratedSet[] = [
   "Dashes",
@@ -36,12 +35,9 @@ const CURATED_ORDER: CuratedSet[] = [
   "Arrows",
 ];
 
-// ── twins ──────────────────────────────────────────────────────────────────
-
 function computeTwins(drafts: Map<string, Draft>, confus: Confusables): void {
   const singles = [...drafts.values()].filter((d) => d.cps.length === 1);
 
-  // (a) confusable skeleton buckets
   const skeletonBuckets = new Map<string, string[]>();
   for (const d of singles) {
     const cp = d.cps[0];
@@ -51,7 +47,6 @@ function computeTwins(drafts: Map<string, Draft>, confus: Confusables): void {
     else skeletonBuckets.set(skeleton, [d.hexseq]);
   }
 
-  // (b) diacritic-sibling groups (NFKD base letter, Latin/Greek/Cyrillic)
   const diacriticGroups = new Map<string, string[]>();
   for (const d of singles) {
     if (!d.gc || d.gc[0] !== "L") continue;
@@ -66,11 +61,6 @@ function computeTwins(drafts: Map<string, Draft>, confus: Confusables): void {
     else diacriticGroups.set(key, [d.hexseq]);
   }
 
-  // Confusable mates and diacritic mates are kept in SEPARATE maps so the cap
-  // favors confusables — the Twins row's primary, security purpose (Cyrillic а
-  // vs Latin a). Diacritic siblings fill remaining slots. This keeps a base
-  // Latin letter's cross-script confusables from being crowded out by its own
-  // accented family (which sort earlier by hexseq).
   const confusMates = new Map<string, Set<string>>();
   const diaMates = new Map<string, Set<string>>();
   const fill = (dest: Map<string, Set<string>>, members: string[]) => {
@@ -102,8 +92,6 @@ function computeTwins(drafts: Map<string, Draft>, confus: Confusables): void {
   }
 }
 
-// ── gender variants ──────────────────────────────────────────────────────────
-
 function computeGenderVariants(drafts: Map<string, Draft>): void {
   for (const d of drafts.values()) {
     if (!d.emoji) continue;
@@ -128,8 +116,6 @@ function computeGenderVariants(drafts: Map<string, Draft>): void {
   }
 }
 
-// ── related ──────────────────────────────────────────────────────────────────
-
 function computeRelated(drafts: Map<string, Draft>): void {
   const bySubgroup = new Map<string, Draft[]>();
   for (const d of drafts.values()) {
@@ -152,8 +138,6 @@ function computeRelated(drafts: Map<string, Draft>): void {
       .map((s) => s.hexseq);
   }
 }
-
-// ── order ─────────────────────────────────────────────────────────────────
 
 function assignOrder(drafts: Map<string, Draft>): void {
   const all = [...drafts.values()];
@@ -183,8 +167,6 @@ function assignOrder(drafts: Map<string, Draft>): void {
   for (const d of [...curated, ...emojis, ...others]) d.order = i++;
 }
 
-// ── finalize ─────────────────────────────────────────────────────────────────
-
 function toRecord(d: Draft): CorpusRecord {
   const rec: CorpusRecord = {
     symbol: d.symbol,
@@ -210,7 +192,6 @@ function toRecord(d: Draft): CorpusRecord {
   return rec;
 }
 
-/** Compute all relations + order, then materialize to sorted CorpusRecords. */
 export function buildRelationsAndFinalize(
   drafts: Map<string, Draft>,
   confus: Confusables,

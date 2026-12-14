@@ -19,16 +19,16 @@ import SwiftUI
         let legacy = #"{"version":1,"learned":[],"usage":[{"hexseq":"2014","count":9,"lastUsed":100,"symbol":"—","futureEntry":"keep"}],"futureTop":{"keep":true}}"#
         try Data(legacy.utf8).write(to: appRoot.appendingPathComponent("learning-v1.json"))
         let app = PickerModel(environment: PickerEnvironment(databaseURL: database, directory: appRoot, seedURL: seed), historyHost: .nativeApp, visibility: .appPublisher(shared))
-        try await wait("startup metadata and first bounded page") { app.categories.count == 354 && section(app, "set:Emojis").items.count == 100 }
+        try await wait("startup metadata and first bounded page") { app.categories.filter { $0.collectionID == nil }.count == 347 && section(app, "set:Emojis").items.count == 100 }
         check(app.selectedCategoryID == "set:Emojis", "Emoji landing")
         check(app.sections.filter { !$0.items.isEmpty }.count == 1, "Only selected section materialized at startup")
-        check(app.sections.reduce(0) { $0 + $1.items.count } == 100, "No eager354-page allocation")
+        check(app.sections.reduce(0) { $0 + $1.items.count } == 100, "No eager per-category page allocation")
         let emojiID = "set:Emojis", count = section(app, "set:Emojis").displayCount
         check(count > 1205, "Full section geometry is available before the first flick")
         var scrollNotifications = 0
         let subscription = app.objectWillChange.sink { scrollNotifications += 1 }
         for row in 0..<100 { app.visibleSectionChanged(emojiID, leadingOccurrenceID: "anchor-\(row)") }
-        check(scrollNotifications == 0 && app.anchors[emojiID] == "anchor-99", "Moving within one category updates the return anchor without republishing every glyph")
+        check(scrollNotifications == 0 && app.anchors[emojiID]?.id == "anchor-99", "Moving within one category updates the return anchor without republishing every glyph")
         subscription.cancel()
         app.demandVisible(emojiID, positions: 1200...1205)
         try await wait("fast forward seek") { section(app, emojiID).item(at: 1205) != nil }
@@ -59,20 +59,39 @@ import SwiftUI
         check(try appStore.historyCount() == 29, "Learning undo cannot erase history")
         app.setCategoryEnabled("block:Runic", enabled: false)
         try await wait("explicit visibility override") { app.preferences.categoryVisibility["block:Runic"] == false }
+        check(app.enabledCategories.contains { $0.id == "block:Georgian" } && app.preferences.categoryVisibility["block:Georgian"] == nil, "Phone defaults show Unicode blocks without a saved choice")
+        _ = try appStore.setCategoryEnabled("set:Other Glyphs", enabled: true)
+        _ = try appStore.setCategoryEnabled("legacy:Stars & bullets", enabled: true)
+        check(app.preferences.showSelectionBoxes == nil && app.showsSelectionBoxes, "Missing v1 setting shows glyph selection boxes")
+        let browseRevision = app.data.sectionsRevision
+        app.setShowSelectionBoxes(false)
+        try await wait("disable selection boxes") { !app.showsSelectionBoxes }
+        check(app.data.sectionsRevision == browseRevision, "Toggling outlines leaves browse data and scroll geometry alone")
         let restarted = PickerModel(environment: PickerEnvironment(databaseURL: database, directory: appRoot, seedURL: seed), historyHost: .nativeApp, visibility: .appPublisher(shared))
-        try await wait("idempotent restart") { restarted.categories.count == 354 && !restarted.isLoading }
+        try await wait("idempotent restart") { restarted.categories.filter { $0.collectionID == nil }.count == 347 && !restarted.isLoading }
+        check(!restarted.categories.contains { $0.id == "set:Other Glyphs" || $0.id.hasPrefix("legacy:") }, "Even explicitly enabled retired categories are absent from administration and browsing")
         check(try appStore.historyCount() == 29, "Seed/legacy import idempotent")
         check(!restarted.enabledCategories.contains { $0.id == "block:Runic" }, "Explicit false survives seed rerun")
+        check(!restarted.showsSelectionBoxes, "Selection box setting survives app relaunch")
 
         let keyboard = PickerModel(environment: PickerEnvironment(databaseURL: database, directory: keyboardRoot, seedURL: seed), historyHost: .nativeKeyboard, visibility: .keyboardReader(shared))
-        try await wait("keyboard initialization") { keyboard.categories.count == 354 && section(keyboard, "set:Emojis").items.count == 100 }
+        try await wait("keyboard initialization") { keyboard.categories.filter { $0.collectionID == nil }.count == 347 && section(keyboard, "set:Emojis").items.count == 100 }
         check(!keyboard.canEditCategoryVisibility, "Keyboard visibility read-only")
         check(!keyboard.enabledCategories.contains { $0.id == "block:Runic" }, "App visibility reaches keyboard")
+        check(!keyboard.showsSelectionBoxes, "App selection box setting reaches keyboard")
         let sharedBefore = try Data(contentsOf: shared)
+        keyboard.setShowSelectionBoxes(true)
+        try await wait("keyboard selection box setting remains read-only") {
+            keyboard.message == String(describing: NativeStoreError.readOnly)
+        }
         keyboard.setCategoryExemplar("set:Emojis", exemplar: .unicode("X"))
         try await wait("local keyboard exemplar") { keyboard.categories.first { $0.id == "set:Emojis" }?.symbol == "X" }
         check(app.categories.first { $0.id == "set:Emojis" }?.symbol == "🐻‍❄️", "Exemplars remain separate")
         check(try Data(contentsOf: shared) == sharedBefore, "Keyboard never writes visibility group")
+        restarted.setShowSelectionBoxes(true)
+        try await wait("restore selection boxes in app") { restarted.showsSelectionBoxes }
+        keyboard.refreshConfiguration()
+        try await wait("restore selection boxes on an existing keyboard") { keyboard.showsSelectionBoxes }
         let keyboardStore = try NativePersonalizationStore(location: .local(NativePersonalizationPaths.localDirectory(inApplicationSupport: keyboardRoot)), catalogueRevision: keyboard.preferences.catalogueRevision)
         keyboard.selectCategory(id: "utility:recents")
         try await wait("initial Recents") { section(keyboard, "utility:recents").items.count == 28 }
@@ -95,33 +114,33 @@ import SwiftUI
         keyboard.visibleSectionChanged("set:Emojis"); keyboard.visibleSectionChanged("utility:recents")
         try await wait("other-instance history refresh on return") { section(keyboard, "utility:recents").totalCount == .known(31) && section(keyboard, "utility:recents").items.first?.glyph.id == dash.id }
 
-        keyboard.selectCategory(id: "set:Other Glyphs")
-        try await wait("full-corpus first page") { section(keyboard, "set:Other Glyphs").items.count == 100 }
+        keyboard.selectCategory(id: "unichar:Category-MathematicalSymbols")
+        try await wait("full-corpus first page") { section(keyboard, "unichar:Category-MathematicalSymbols").items.count == 100 }
         for _ in 0..<5 {
-            let before = section(keyboard, "set:Other Glyphs").items.last!.position
-            keyboard.loadNextPage("set:Other Glyphs")
-            try await wait("forward bounded page") { section(keyboard, "set:Other Glyphs").items.last!.position > before }
+            let before = section(keyboard, "unichar:Category-MathematicalSymbols").items.last!.position
+            keyboard.loadNextPage("unichar:Category-MathematicalSymbols")
+            try await wait("forward bounded page") { section(keyboard, "unichar:Category-MathematicalSymbols").items.last!.position > before }
         }
-        check(section(keyboard, "set:Other Glyphs").items.count == 300, "Fixed category retains at most300 occurrences")
-        let anchor = section(keyboard, "set:Other Glyphs").items[100]
-        keyboard.visibleSectionChanged("set:Other Glyphs", leadingOccurrenceID: anchor.id)
+        check(section(keyboard, "unichar:Category-MathematicalSymbols").items.count == 300, "Fixed category retains at most300 occurrences")
+        let anchor = section(keyboard, "unichar:Category-MathematicalSymbols").items[100]
+        keyboard.visibleSectionChanged("unichar:Category-MathematicalSymbols", leadingOccurrenceID: anchor.id, rowOffset: -9)
         keyboard.openDetails(.browse(anchor))
         let contexts = await keyboard.contexts(for: anchor.glyph, origin: anchor.origin)
-        let target = contexts.first { $0.categoryID.hasPrefix("block:") && $0.categoryID != "set:Other Glyphs" }!
+        let target = contexts.first { $0.categoryID.hasPrefix("block:") && $0.categoryID != "unichar:Category-MathematicalSymbols" }!
         let wasEnabled = keyboard.enabledCategories.contains { $0.id == target.categoryID }
         keyboard.showInCategory(target)
         try await wait("context window") { keyboard.navigationTarget?.categoryID == target.categoryID && keyboard.sections.contains { $0.id == target.categoryID && $0.items.contains { $0.id == target.occurrenceID } } }
         check(keyboard.enabledCategories.contains { $0.id == target.categoryID } == wasEnabled, "Context preview does not change persistent visibility")
-        let others = keyboard.enabledCategories.filter { $0.id != target.categoryID && $0.id != "set:Other Glyphs" && $0.memberCount > 0 }.prefix(7)
+        let others = keyboard.enabledCategories.filter { $0.id != target.categoryID && $0.id != "unichar:Category-MathematicalSymbols" && $0.memberCount > 0 }.prefix(7)
         for category in others {
             keyboard.ensureSectionLoaded(category.id)
             try await wait("viewport-near section") { !section(keyboard, category.id).items.isEmpty }
         }
-        check(section(keyboard, "set:Other Glyphs").items.isEmpty, "Origin window actually evicted")
+        check(section(keyboard, "unichar:Category-MathematicalSymbols").items.isEmpty, "Origin window actually evicted")
         keyboard.returnFromContext()
         try await wait("evicted late-page return anchor") {
-            guard case .occurrence(_, let restored) = keyboard.navigationTarget else { return false }
-            return restored.occurrenceID == anchor.id && restored.position == anchor.position && section(keyboard, "set:Other Glyphs").items.contains { $0.id == anchor.id }
+            guard case .restoreViewport(_, let restored, let rowOffset) = keyboard.navigationTarget, rowOffset == -9 else { return false }
+            return restored.occurrenceID == anchor.id && restored.position == anchor.position && section(keyboard, "unichar:Category-MathematicalSymbols").items.contains { $0.id == anchor.id }
         }
         check(keyboard.sections.filter { !$0.items.isEmpty }.count <= 5, "At most five warm section windows")
         keyboard.query = "heart"
@@ -178,7 +197,7 @@ import SwiftUI
         for host in [HistoryHost.nativeApp, .nativeKeyboard] {
             let directory = root.appendingPathComponent("frequent-" + host.rawValue)
             let candidate = PickerModel(environment: PickerEnvironment(databaseURL: database, directory: directory, seedURL: nil), historyHost: host, visibility: .local)
-            try await wait("empty-usage host ready") { candidate.categories.count == 354 && !candidate.isLoading }
+            try await wait("empty-usage host ready") { candidate.categories.filter { $0.collectionID == nil }.count == 347 && !candidate.isLoading }
             let store = try NativePersonalizationStore(location: .local(NativePersonalizationPaths.localDirectory(inApplicationSupport: directory)), catalogueRevision: candidate.preferences.catalogueRevision)
             candidate.picked(.search(heart), destination: { _ in }, feedback: "Picked")
             try await wait("first actual pick") { (try? store.historyCount()) == 1 }
@@ -219,7 +238,7 @@ import SwiftUI
                 try JSONSerialization.data(withJSONObject: ["version":1, "learned":[], "usage":usage]).write(to: file)
                 func create() -> PickerModel { PickerModel(environment: PickerEnvironment(databaseURL: database, directory: directory, seedURL: nil), historyHost: host, visibility: .local) }
                 let initial = create()
-                try await wait("legacy baseline initialized") { initial.categories.count == 354 && !initial.isLoading }
+                try await wait("legacy baseline initialized") { initial.categories.filter { $0.collectionID == nil }.count == 347 && !initial.isLoading }
                 let store = try NativePersonalizationStore(location: .local(NativePersonalizationPaths.localDirectory(inApplicationSupport: directory)), catalogueRevision: initial.preferences.catalogueRevision)
                 check(try store.historyCount() == (prior ? 1 : 0), "Only honest initial legacy imported")
                 check(try store.rows("SELECT import_id FROM history_imports WHERE import_id=?", [.text("legacy-native-learning-v1:" + host.rawValue)]).count == 1, "Empty and nonempty legacy baselines both seal")
@@ -228,7 +247,7 @@ import SwiftUI
                 let events = try store.readHistoryPage(limit: 100).events, saved = try Data(contentsOf: file)
                 for _ in 0..<2 {
                     let restarted = create()
-                    try await wait("legacy restart ready") { restarted.categories.count == 354 && !restarted.isLoading }
+                    try await wait("legacy restart ready") { restarted.categories.filter { $0.collectionID == nil }.count == 347 && !restarted.isLoading }
                     check(try store.readHistoryPage(limit: 100).events == events, "Restart never manufactures legacy from new usage")
                     check(try Data(contentsOf: file) == saved, "Restart leaves evolving learning file unchanged")
                 }
@@ -263,7 +282,7 @@ import SwiftUI
                 try store.appendHistoryEvent(PickHistoryEvent(eventID: "local-real", glyphID: heart.id, symbol: "❤︎", occurredAt: 1_000, provenance: .pick(host: .nativeKeyboard, action: .insert)))
                 let candidate = PickerModel(environment: PickerEnvironment(databaseURL: database, directory: fixture, seedURL: nil), historyHost: reader ? .nativeKeyboard : .nativeApp,
                                             visibility: reader ? .keyboardReader(mirror) : .appPublisher(mirror))
-                try await wait("visibility failure fallback") { candidate.categories.count == 354 && !candidate.isLoading }
+                try await wait("visibility failure fallback") { candidate.categories.filter { $0.collectionID == nil }.count == 347 && !candidate.isLoading }
                 check(candidate.preferences.exemplarOverrides["set:Emojis"] == .unicode("X"), "Bad shared visibility cannot hide local exemplar")
                 check(candidate.preferences.categoryVisibility["block:Runic"] == false, "Bad shared visibility preserves local defaults")
                 check(section(candidate, "utility:recents").totalCount == .known(1), "Bad shared visibility cannot hide known history count")
@@ -279,7 +298,7 @@ import SwiftUI
         let futureLearning = Data(#"{"version":2,"learned":[],"usage":[{"hexseq":"2014","count":50}]}"#.utf8)
         try futureLearning.write(to: futureRoot.appendingPathComponent("learning-v1.json"))
         let guarded = PickerModel(environment: PickerEnvironment(databaseURL: database, directory: futureRoot, seedURL: nil))
-        try await wait("search works with unavailable legacy learning") { guarded.categories.count == 354 && !guarded.isLoading }
+        try await wait("search works with unavailable legacy learning") { guarded.categories.filter { $0.collectionID == nil }.count == 347 && !guarded.isLoading }
         guarded.picked(.search(dash), destination: { _ in }, feedback: "Copied")
         let guardedStore = try NativePersonalizationStore(location: .local(NativePersonalizationPaths.localDirectory(inApplicationSupport: futureRoot)), catalogueRevision: guarded.preferences.catalogueRevision)
         try await wait("new actual history survives unavailable legacy learning") { (try? guardedStore.historyCount()) == 1 }

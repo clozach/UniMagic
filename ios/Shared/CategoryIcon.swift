@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Legacy exemplar IDs remain decodable; their artwork is supplied by the OS.
-/// No copied font software is loaded or shipped. User Unicode/emoji overrides
-/// bypass this adapter and retain the normal fallback labels.
 enum CategoryIcon {
     private static let symbols: [String: String] = {
         guard let url = Bundle.main.url(forResource: "CategoryArtwork", withExtension: "json"),

@@ -6,16 +6,17 @@
   "identityAlgorithm": "unimagic-content-v1",
   "identityPrefixes": [
     "src/core/", "src/generator/", "src/hosts/shared/", "src/hosts/macos/",
-    "src/hosts/tinycast/", "macos/", "ios/", "release-kit/", "seeds/", "reference/", "tools/paired-mac/", "licenses/"
+    "src/hosts/picker/", "src/hosts/tinycast/", "macos/", "ios/", "release-kit/", "seeds/", "reference/", "tools/paired-mac/", "licenses/", "fonts/", "tools/fonts/"
   ],
   "identityExact": [
     "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json",
-    "source-manifest.json", "src/types.d.ts", "esbuild.macos.mjs", "esbuild.tinycast.mjs", "release-product.json",
-    "tools/release.sh", "tools/release.mjs", "tools/release-layout.mjs", "tools/reference-input.mjs", "tools/maintainer-build.mjs", "tools/source-layout.mjs", "tools/export-source.mjs", "tools/source-audit.mjs",
-    "scripts/ios-corpus.mjs", "scripts/build-browse-catalogue.ts", "THIRD_PARTY_NOTICES.md", "LICENSE"
+    "source-manifest.json", "src/types.d.ts", "esbuild.macos.mjs", "esbuild.picker.mjs", "esbuild.tinycast.mjs", "release-product.json",
+    "tools/release.sh", "tools/pinned-node.sh", "tools/release.mjs", "tools/release-layout.mjs", "tools/reference-input.mjs", "tools/maintainer-build.mjs", "tools/source-layout.mjs", "tools/export-source.mjs", "tools/source-audit.mjs",
+    "scripts/ios-corpus.mjs", "scripts/build-browse-catalogue.ts", "THIRD_PARTY_NOTICES.md", "LICENSE",
+    "branding/AppIcon.png", "branding/build-icons.mjs"
   ],
   "excludePrefixes": [
-    "node_modules", ".build", ".cache", "macos/build", "ios/build", "build-tinycast",
+    "node_modules", ".build", ".cache", "macos/build", "ios/build", "build-picker", "build-tinycast",
     "unimagic-corpus.json", "unimagic-corpus.json.gz", "main.js", "seeds/recents-screenshot-seed.json",
     "ios/Resources/RecentsSeed.json", "ios/Resources/UniCharCategories.ttf"
   ],
@@ -27,8 +28,11 @@
   "exportScript": "tools/export-source.sh",
   "testScripts": ["tools/test-source.sh", "tools/test-release.sh"],
   "releaseScript": "tools/release.sh",
+  "updateSigningKey": "OcxPtv9BLjqfriCVeHq8iGY1WGwrD3xZThkj0zDF9Mc=",
+  "signingKeyScript": "tools/private/release-key.sh",
   "archiveTemplate": ".build/releases/UniMagic-{version}-macOS-arm64.zip",
   "appTemplate": ".build/releases/UniMagic-{version}.app",
   "allowInitialRelease": true,
-  "preserveLatestTag": "v1.0.3"
+  "preserveLatestTag": "v1.0.3",
+  "rebuild": {"build": "tools/private/build.sh", "app": ".build/maintainer/UniMagic.app", "reinstall": "tools/private/reinstall.sh"}
 }

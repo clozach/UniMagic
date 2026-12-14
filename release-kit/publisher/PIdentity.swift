@@ -2,8 +2,6 @@ import Foundation
 import CryptoKit
 import Darwin
 
-/// Content identity is independent of the release label, local paths, documentation and tests.
-/// Git's blob hashes let the same recipe read an older public tag that has no build manifest.
 enum ContentIdentity {
     static var algorithm: String { PublisherProduct.current.identityAlgorithm }
 
@@ -47,8 +45,6 @@ enum ContentIdentity {
             if values.isSymbolicLink == true { throw IdentityError.symlink(relative) }
             if values.isRegularFile == true { result[relative] = normalized }
         }
-        // Canonical builds compile the shared kit; exports freeze those exact files
-        // under their portable root names, yielding the identical content identity.
         let shared = root.appendingPathComponent("../../unimagic/src/release-kit").standardizedFileURL
         if PublisherProduct.current.name == "ClipEdge", FileManager.default.fileExists(atPath: shared.appendingPathComponent("RKReleaseConfiguration.swift").path) {
             for file in try manager.contentsOfDirectory(at: shared, includingPropertiesForKeys: nil) where file.pathExtension == "swift" {
@@ -92,8 +88,6 @@ enum ContentIdentity {
         return result
     }
 
-    /// NSDirectoryEnumerator.skipDescendants() after a regular file can skip a
-    /// later sibling directory. lstat also keeps excluded symlinks unresolved.
     private static func isDirectory(_ file: URL) -> Bool {
         var info = stat()
         return lstat(file.path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR

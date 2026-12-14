@@ -30,7 +30,6 @@ describe("literal glyph and hyphen prefix regressions", () => {
       const data = teach(emptyData(), query, "274C");
       expect(ids(query, data)).toContain("274C");
     }
-    // Explicit U+ notation remains an intentional codepoint lookup.
     expect(ids("U+2192", teach(emptyData(), "U+2192", "274C"))).toEqual(["2192"]);
   });
   test("xr and x-r find x-ray without unrelated x-plus-r results", () => {

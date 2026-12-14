@@ -1,4 +1,3 @@
-/** Build compact browse definitions without editing the canonical corpus. */
 import { createHash } from "node:crypto";
 import type { Corpus, CorpusRecord } from "../core/schema";
 import { CURATED_SETS } from "../core/schema";
@@ -14,7 +13,6 @@ interface ReferenceCategory {
 export interface BrowseReference { font_sha256: string; categories: ReferenceCategory[] }
 export interface BrowseSeed {
   emojiExemplar: string;
-  legacyRanges: { id: string; title: string; symbol: string; ranges: [number, number][] }[];
   setExemplars: Record<string, string>;
 }
 const neutral = (symbol: string) => symbol.replace(/[\uFE0E\uFE0F]/gu, "");
@@ -37,8 +35,8 @@ export function buildBrowseCatalogue(corpus: Corpus, reference: BrowseReference,
   const supplementBySymbol = new Map([...supplements.values()].map(s => [s.symbol, s]));
   const resolve = (symbol: string) => exact.get(symbol)?.hexseq ?? presentation.get(neutral(symbol))?.hexseq ?? supplementBySymbol.get(symbol)?.glyphID;
   const categories: BrowseCategoryDefinition[] = [];
-  const rule = (id: string, title: string, source: BrowseCategoryDefinition["source"], exemplar: CategoryExemplar, defaultEnabled = true) => {
-    const c: BrowseCategoryDefinition = { id, title, source, defaultEnabled, defaultExemplar: exemplar, orderKey: [], sample: [], membership: { kind: "source-rule" }, memberCount: 0 };
+  const rule = (id: string, title: string, source: BrowseCategoryDefinition["source"], exemplar: CategoryExemplar) => {
+    const c: BrowseCategoryDefinition = { id, title, source, defaultEnabled: true, defaultExemplar: exemplar, orderKey: [], sample: [], membership: { kind: "source-rule" }, memberCount: 0 };
     const entries = resolveCategoryEntries(c, corpus.records);
     c.sample = entries.slice(0, 28);
     c.memberCount = entries.length;
@@ -46,10 +44,9 @@ export function buildBrowseCatalogue(corpus: Corpus, reference: BrowseReference,
     categories.push(c);
   };
   rule("utility:recents", "Recents", { kind: "utility", utility: "recents" }, { kind: "unicode", symbol: "◷" });
-  rule("utility:frequent", "Frequently used", { kind: "utility", utility: "frequent" }, { kind: "unicode", symbol: "◴" });
-  for (const set of CURATED_SETS) rule(`set:${set}`, set === "Arrows" ? "Arrows — curated" : set,
+  rule("utility:frequent", "by Frequency of Use", { kind: "utility", utility: "frequent" }, { kind: "unicode", symbol: "◴" });
+  for (const set of CURATED_SETS.filter(set => set !== "Other Glyphs")) rule(`set:${set}`, set === "Arrows" ? "Arrows — curated" : set,
     { kind: "curated-set", set }, { kind: set === "Emojis" ? "emoji" : "unicode", symbol: set === "Emojis" ? seed.emojiExemplar : seed.setExemplars[set] });
-  for (const c of seed.legacyRanges) rule(c.id, c.title, { kind: "legacy-ranges", ranges: c.ranges }, { kind: "unicode", symbol: c.symbol });
   for (const c of reference.categories) {
     const id = `unichar:${c.id}`;
     const sample: BrowseOccurrence[] = c.observed.map((e, position) => ({ occurrenceID: `${id}:sample:${position}`, glyphID: resolve(e.glyph)!, symbol: e.glyph,
@@ -77,7 +74,7 @@ export function buildBrowseCatalogue(corpus: Corpus, reference: BrowseReference,
   for (const block of blocks) {
     if (blockStarts[block] === undefined) throw Error(`Missing Unicode block start: ${block}`);
     const representative = corpus.records.find(r => r.set === "Other Glyphs" && r.block === block)!;
-    rule(`block:${block}`, block, { kind: "unicode-block", block, startScalar: blockStarts[block] }, { kind: "unicode", symbol: representative.symbol }, false);
+    rule(`block:${block}`, block, { kind: "unicode-block", block, startScalar: blockStarts[block] }, { kind: "unicode", symbol: representative.symbol });
   }
   const utilities = categories.filter(c => c.source.kind === "utility");
   const ordinary = categories.filter(c => c.source.kind !== "utility").sort(compareCategories);

@@ -1,11 +1,9 @@
 import { describe, test, expect } from "vitest";
+import { buildIndex, emptyData, search } from "../src/core";
 import { CURATED_SETS } from "../src/core/schema";
+import { desktopCorpus } from "../src/hosts/shared/desktop-browse";
 import { loadCorpus } from "./helpers";
 
-// Structural + coverage goldens over the generated corpus (DoD #2). Skipped
-// until `just gen` has produced unimagic-corpus.json. The generator emits its
-// own seed-key coverage assertion at build time; these are an independent
-// second check on the shipped artifact.
 describe("corpus — structural + coverage goldens (real corpus)", () => {
   const corpus = loadCorpus();
   const t = corpus ? test : test.skip;
@@ -37,6 +35,16 @@ describe("corpus — structural + coverage goldens (real corpus)", () => {
     const keys = new Set(corpus!.records.map((r) => norm(r.hexseq)));
     for (const k of ["2014", "2192", "2764", "1F600", "1F389"]) {
       expect(keys.has(k)).toBe(true);
+    }
+  });
+
+  t("typing rune or runes lists every character of the Runic block", () => {
+    const index = buildIndex(desktopCorpus(corpus!));
+    const runic = corpus!.records.filter((r) => r.block === "Runic").map((r) => r.hexseq).sort();
+    expect(runic).toHaveLength(89);
+    for (const word of ["rune", "runes", "Rune"]) {
+      const found = new Set(search({ index, data: emptyData() }, word).map((hit) => hit.record.hexseq));
+      expect(runic.filter((h) => !found.has(h)), word).toEqual([]);
     }
   });
 

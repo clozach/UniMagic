@@ -1,6 +1,4 @@
 #!/bin/bash
-# Shared immutable-candidate release engine. Product-specific scripts only
-# supply release-product.json, portable export, verification and bundle build.
 set -euo pipefail
 kit=$(cd "$(dirname "$0")/.." && pwd)
 root=${1:?Usage: run.sh SOURCE_ROOT status|prepare|publish [options]}

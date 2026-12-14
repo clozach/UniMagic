@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 
-/** Public build input contains fixed catalogue facts, never observed usage. */
 export function publicReference(bytes) {
   const raw = JSON.parse(bytes.toString('utf8'));
   const categories = raw.categories.map(c => ({

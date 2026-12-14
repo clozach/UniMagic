@@ -55,7 +55,6 @@ const GROUP_NAMES: Record<number, string> = {
 export interface EmojiRecord {
   hexseq: string;
   label: string;
-  /** Fully-qualified rendered glyph (emoji presentation preferred). */
   symbol: string;
   group?: string;
   subgroup?: string;
@@ -66,9 +65,7 @@ export interface EmojiRecord {
 }
 
 export interface EmojibaseData {
-  /** base hexseq → collapsed emoji record */
   byKey: Map<string, EmojiRecord>;
-  /** every skin-tone hexseq → its base hexseq (for seed reconciliation) */
   skinBaseOf: Map<string, string>;
   droppedSkins: number;
 }

@@ -5,7 +5,6 @@ export type PersonalizationAccess = "shared-read-write" | "shared-read-only" | "
 export interface PersonalizationProvider {
   readonly access: PersonalizationAccess;
   read(): Promise<unknown>;
-  /** Cross-process exclusive transaction; re-read inside the lock, then replace. */
   transaction<T>(change: (current: unknown) => { document: unknown; result: T }): Promise<T>;
 }
 export class PersonalizationDataError extends Error {}
@@ -36,7 +35,6 @@ export function validateHistoryEvent(x: unknown): asserts x is HistoryEvent {
   if (x.origin !== undefined && (!object(x.origin) || !text(x.origin.categoryID) || !text(x.origin.occurrenceID))) fail("Invalid browse origin");
 }
 
-/** Learning/usage remain untouched; aggregates are not fabricated pick events. */
 export function parsePersonalization(raw: unknown, revision: string): Document {
   if (!object(raw)) fail("Personalization root is not an object");
   if (raw.personalizationVersion !== undefined && raw.personalizationVersion !== 1) fail("Unsupported personalization version");
@@ -44,6 +42,7 @@ export function parsePersonalization(raw: unknown, revision: string): Document {
   if (!object(p) || p.schemaVersion !== 1 || typeof p.catalogueRevision !== "string" || !object(p.categoryVisibility) ||
       !Object.values(p.categoryVisibility).every(x => typeof x === "boolean") || !object(p.exemplarOverrides) || !strings(p.appliedMigrations)) fail("Invalid or unsupported browse preferences");
   Object.values(p.exemplarOverrides).forEach(validateExemplar);
+  if (p.showSelectionBoxes !== undefined && typeof p.showSelectionBoxes !== "boolean") fail("Invalid selection box preference");
   const h = raw.history ?? { schemaVersion: 1, events: [], appliedImports: [] };
   if (!object(h) || h.schemaVersion !== 1 || !Array.isArray(h.events) || !strings(h.appliedImports)) fail("Invalid or unsupported history document");
   h.events.forEach(validateHistoryEvent);
@@ -93,6 +92,10 @@ export function createPersonalizationStore(provider: PersonalizationProvider, re
   return {
     access: provider.access,
     async readPreferences() { return (await read()).preferences; },
+    setShowSelectionBoxes(shown) {
+      if (typeof shown !== "boolean") return Promise.reject(new PersonalizationDataError("Invalid selection box preference"));
+      return preferences(p => { p.showSelectionBoxes = shown; });
+    },
     setCategoryEnabled(categoryID, enabled) {
       if (!text(categoryID) || typeof enabled !== "boolean") return Promise.reject(new PersonalizationDataError("Invalid category visibility"));
       return preferences(p => { p.categoryVisibility = { ...p.categoryVisibility, [categoryID]: enabled }; });

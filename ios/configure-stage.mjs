@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Explicit per-build App Group selection; signing must verify the same choice.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 const [stage,group]=process.argv.slice(2);

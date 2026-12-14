@@ -1,4 +1,3 @@
-/** Untrusted data.json boundary, shared by every host: persisted types, validation, migrations. */
 import {
   type LearnedAlias,
   type UnimagicData,
@@ -63,7 +62,6 @@ function validLearned(value: unknown): LearnedAlias[] {
     .map((row) => ({ ...row }));
 }
 
-/** Parse/migrate untrusted data.json without letting malformed rows poison UI. */
 export function migrate(raw: unknown): { data: Persisted; invalidateIndex: boolean } {
   const root = object(raw) ?? {};
   const rawSettings = object(root.settings) ?? {};
@@ -85,8 +83,6 @@ export function migrate(raw: unknown): { data: Persisted; invalidateIndex: boole
       }
     : emptyData();
 
-  // Migration map: version → transform. v0 used the same arrays but no
-  // explicit version contract, so normalization above is its migration.
   const migrations: Record<number, (d: UnimagicData) => UnimagicData> = {
     0: (d) => d,
   };

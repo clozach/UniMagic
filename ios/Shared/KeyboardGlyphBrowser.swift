@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Search keeps a compact vertical result row; browsing uses a horizontal collection.
 struct KeyboardGlyphGrid: View {
     @ObservedObject var model: PickerModel
     let host: PickerHost
@@ -14,12 +13,19 @@ struct KeyboardGlyphGrid: View {
                 ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 4) {
-                        ForEach(stride(from: 0, to: model.results.count, by: columns).map { $0 }, id: \.self) { start in
-                            GlyphRow(model: model, items: model.results[start..<min(start + columns, model.results.count)].map(PickerGlyphItem.search), columns: columns, host: host, destination: destination)
-                                .id("search-row-" + String(start))
+                        let categories = MixedSearchRow.matching(model.query, in: model.enabledCategories)
+                        let rows = MixedSearchRow.rows(collections: categories, glyphCount: model.results.count, columns: columns)
+                        ForEach(rows.indices, id: \.self) { index in
+                            switch rows[index] {
+                            case .collection(let category):
+                                SearchCollectionButton(category: category) { model.revealSearchCollection(category) }
+                            case .glyphs(let range):
+                                GlyphRow(model: model, items: model.results[range].map(PickerGlyphItem.search), columns: columns, host: host, destination: destination)
+                                    .id("search-row-" + String(range.lowerBound))
+                            }
                         }
                         if model.isLoading { ProgressView("Searching") }
-                        else if model.results.isEmpty { Text("No matches").foregroundStyle(.secondary) }
+                        else if rows.isEmpty { Text("No matches").foregroundStyle(.secondary) }
                     }.padding(.horizontal, 8)
                 }.modifier(KeyboardScrollEdges()).accessibilityIdentifier("glyph-results")
                     .onChange(of: model.searchNavigationTarget?.id) { _, _ in restoreSearch(proxy, columns: columns) }
@@ -56,7 +62,6 @@ struct KeyboardGlyphGrid: View {
     }
 }
 
-/// Keyboard text and symbols remain sharp at the viewport edges.
 struct KeyboardScrollEdges: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if #available(iOS 26.0, *) { content.scrollEdgeEffectHidden(true, for: .all) }

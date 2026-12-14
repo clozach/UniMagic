@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 const reference = JSON.parse(readFileSync(new URL('../../../../research/unichar-inventory.json', import.meta.url)));
 const inventory = JSON.parse(readFileSync(new URL('../../Resources/BrowseInventory.json', import.meta.url)));
 assert.equal(inventory.schemaVersion, 2);
-assert.equal(inventory.categories.length, 354);
+assert.equal(inventory.categories.length, 347);
 for (const source of reference.categories) {
   const category = inventory.categories.find(c => c.id === `unichar:${source.id}`);
   assert.ok(category, source.id);
@@ -32,7 +32,10 @@ try {
     const lookup = db.prepare('SELECT * FROM glyphs WHERE id=?');
     for (const row of before) assert.deepEqual(lookup.get(row.id), row, `Canonical row changed: ${row.id}`);
     assert.equal(db.prepare('SELECT count(*) AS n FROM glyphs').get().n, 39694);
-    assert.equal(db.prepare('SELECT count(*) AS n FROM browse_categories').get().n, 354);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM browse_categories').get().n, 347);
+    assert.deepEqual(db.prepare('SELECT category,title,symbol FROM browse_categories ORDER BY position').all().map(r => ({ ...r })),
+      inventory.categories.map(c => ({ category: c.id, title: c.title, symbol: c.defaultExemplar.symbol })), 'iPhone and Mac list the same categories');
+    for (const row of db.prepare('SELECT definition FROM browse_categories').all()) assert.equal(JSON.parse(row.definition).defaultEnabled, true);
     let observed = 0;
     for (const category of inventory.categories) {
       const read = table => db.prepare(`SELECT occurrence_id,glyph_id,symbol,name FROM ${table} WHERE category=? ORDER BY position`).all(category.id).map(row => ({ ...row }));
@@ -52,5 +55,5 @@ try {
     }
     db.close();
   }
-  console.log('Projection: 354 categories, 6825 exact observed samples, normalized full membership, canonical-row preservation, indexed late pages and repeat preparation pass');
+  console.log('Projection: 347 iPhone categories, 6825 exact observed samples, normalized full membership, canonical-row preservation, indexed late pages and repeat preparation pass');
 } finally { rmSync(scratch, { recursive: true, force: true }); }

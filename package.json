@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "gen": "tsx src/generator/build.ts",
     "test": "vitest run tests",
-    "build:tinycast": "node esbuild.tinycast.mjs",
+    "build:picker": "node esbuild.picker.mjs",
     "build:macos": "node macos/build.mjs",
     "build:ios": "node ios/package-payload.mjs",
     "test:release": "node --test tools/tests/*.test.mjs macos/tests/*.test.mjs"

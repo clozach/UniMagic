@@ -1,8 +1,6 @@
 import Foundation
 import Darwin
 
-/// GitHub-shaped recursive tree from real git, including directory nodes; all
-/// API/signing/network surfaces are fixtures. A real public manifest is checked.
 @main enum ReleaseTreeTests {
     static var assertions = 0
     static let fm = FileManager.default
@@ -25,7 +23,6 @@ import Darwin
         try Command.run("/usr/bin/git",["-c","user.name=Fixture","-c","user.email=fixture@example.invalid","commit","-qm","fixture"],at:source)
         try Command.run("/usr/bin/git",["tag","v1.0.1"],at:source)
         let commit=try Command.text("/usr/bin/git",["rev-parse","HEAD"],at:source),tree=try Command.text("/usr/bin/git",["rev-parse","HEAD^{tree}"],at:source)
-        // Unlike ls-tree -r, -r -t preserves GitHub's intermediate tree records.
         let raw=try Command.run("/usr/bin/git",["ls-tree","-r","-t","-z","HEAD"],at:source)
         let entries:[[String:Any]]=String(decoding:raw,as:UTF8.self).split(separator:"\0").map{line in
             let pair=line.split(separator:"\t",maxSplits:1),fields=pair[0].split(separator:" ")
@@ -66,7 +63,6 @@ import Darwin
         refuses("manifest mismatch remains rejected after directory skip"){_=try PublishedRelease.latest()}
         try writeJSON(manifest,to:root.appendingPathComponent("manifest.json"))
         check(try PublishedRelease.latest().fingerprint==fingerprint,"valid manifest recovers without modifying source")
-        // On new UniMagic copies, Publish follows all stable releases, but /latest must stay pinned.
         product.preserveLatestTag = "v1.0.3"; PublisherProduct.current = product
         var pinned = latest; pinned["tag_name"] = "v1.0.3"; try writeJSON(pinned,to:root.appendingPathComponent("latest.json"))
         func row(_ tag:String, draft:Bool = false, prerelease:Bool = false) -> [String:Any] {

@@ -23,8 +23,6 @@ extension NativePersonalizationStore {
             return PickHistoryPage(events: events, nextCursor: next)
         }
     }
-    // DESC already puts NULL dates last. The compound dated/undated query lets
-    // SQLite merge two ordered index ranges without sorting the whole history.
     func historyPageQuery(cursor: String?, limit: Int) throws -> (sql: String, values: [Parameter]) {
         let columns = "SELECT sequence,occurred_at,payload FROM history"
         let order = " ORDER BY occurred_at DESC,sequence DESC LIMIT ?"
@@ -39,8 +37,6 @@ extension NativePersonalizationStore {
     public func importHistory(_ snapshot: PickHistoryImport) throws -> HistoryImportResult {
         try importHistory(snapshot, mode: .additive)
     }
-    /// Seals the initial source snapshot, including an empty one. Later source
-    /// changes must not be manufactured into additional legacy history events.
     public func importHistoryOnce(_ snapshot: PickHistoryImport) throws -> HistoryImportResult {
         try importHistory(snapshot, mode: .once)
     }
@@ -56,8 +52,6 @@ extension NativePersonalizationStore {
                 else {
                     base = try self.historyFloor() - 1
                     try self.execute("INSERT INTO history_imports(import_id,base_sequence,reservation_size) VALUES(?,?,1000000) ON CONFLICT(import_id) DO UPDATE SET base_sequence=excluded.base_sequence,reservation_size=excluded.reservation_size", [.text(snapshot.importID), .integer(base!)])
-                    // Upgrade a prior partial v1 import once; retain its exact IDs
-                    // and strings while restoring its original sparse positions.
                     if prior != nil {
                         for row in try self.rows("SELECT event_id,payload FROM history") {
                             let old = try JSONDecoder().decode(PickHistoryEvent.self, from: Data((row["payload"] ?? "").utf8))
@@ -82,8 +76,6 @@ extension NativePersonalizationStore {
             return HistoryImportResult(imported: imported, alreadyApplied: prior != nil && imported == 0)
         }
     }
-    /// Used for local fallback → shared promotion. Stable IDs make every retry safe.
-    /// Iterate bounded source pages; no import marker hides later local events.
     public func mergeHistoryEvents(_ events: [PickHistoryEvent]) throws -> Int { try transaction { try self.mergeEvents(events) } }
 
     private func mergeEvents(_ events: [PickHistoryEvent]) throws -> Int {

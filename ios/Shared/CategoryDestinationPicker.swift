@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Shared by context navigation and symbol assignment; IDs keep duplicate human titles distinct.
 struct CategoryDestinationPicker: View {
     let title: String
     let categories: [BrowseCategory]
@@ -29,7 +28,6 @@ struct CategoryDestinationPicker: View {
     }
 }
 
-/// Reserve its size while focused; iOS search presentation otherwise hides sheet actions.
 struct CategoryFilterField: View {
     @Binding var query: String
     @FocusState private var focused: Bool

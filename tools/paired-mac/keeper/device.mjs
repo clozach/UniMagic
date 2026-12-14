@@ -7,6 +7,7 @@ import {ROOT,readJSON} from './state.mjs';
 import {BUNDLE} from './artifact.mjs';
 import {compareSavedData} from './saved-data.mjs';
 import {snapshotExtraDomains} from './snapshot-domains.mjs';
+import {appOnly} from './products.mjs';
 import {compareRelease} from './release-version.mjs';
 import {releaseCapabilities} from './release-capabilities.mjs';
 export const PHONE=process.env.UNIMAGIC_DEVICE_ID??readJSON(join(ROOT,'native-device.json'))?.identifier??null;
@@ -22,9 +23,21 @@ export async function resolvePhone(io={}){
 }
 export async function device(args,io={}){const phone=await resolvePhone(io);const response=await(io.run??run)('/usr/bin/xcrun',['devicectl','device',...args,'--device',phone,'--timeout','45','--json-output','-'],{...io,timeout:60000});return JSON.parse(response.stdout);}
 export async function probePhone(io={}){try{const r=await device(['info','lockState'],io);return {reachable:true,locked:r.result?.passcodeRequired===true};}catch{return {reachable:false};}}
-export async function installedApp(io={}){const r=await device(['info','apps'],io);const apps=r.result?.apps??[];return apps.find(x=>x.bundleIdentifier===(io.product?.bundle??BUNDLE))??null;}
+export async function installedApp(io={}){
+ const bundle=io.product?.bundle??BUNDLE;
+ const args=io.bootstrap===true?['info','apps','--include-all-apps','--bundle-id',bundle]:['info','apps'];
+ const response=await device(args,io);
+ const apps=response.result?.apps;
+ if(!Array.isArray(apps)||apps.some(app=>typeof app?.bundleIdentifier!=='string'))throw Error('Installed app inventory is unavailable');
+ return apps.find(app=>app.bundleIdentifier===bundle)??null;
+}
 export function savedHashes(directory){const result={};const visit=path=>{for(const item of readdirSync(path,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const file=join(path,item.name);if(item.isDirectory())visit(file);else result[relative(directory,file)]=createHash('sha256').update(readFileSync(file)).digest('hex');}};visit(directory);return result;}
-export async function snapshotSaved(folder,io={}){mkdirSync(folder,{recursive:true,mode:0o700});const execute=io.device??device;for(const [name,source]of [['support','Library/Application Support'],['preferences','Library/Preferences']]){const destination=join(folder,name);mkdirSync(destination,{recursive:true,mode:0o700});await execute(['copy','from','--domain-type','appDataContainer','--domain-identifier',io.product?.bundle??BUNDLE,'--source',source,'--destination',destination],io);}await snapshotExtraDomains(folder,io.snapshotRelease,execute,io);return savedHashes(folder);}
+export async function snapshotSaved(folder,io={}){mkdirSync(folder,{recursive:true,mode:0o700});const execute=io.device??device;
+ if(appOnly(io.product)){
+  await snapshotExtraDomains(folder,io.snapshotRelease,execute,io);
+  return savedHashes(folder);
+ }
+ for(const [name,source]of [['support','Library/Application Support'],['preferences','Library/Preferences']]){const destination=join(folder,name);mkdirSync(destination,{recursive:true,mode:0o700});await execute(['copy','from','--domain-type','appDataContainer','--domain-identifier',io.product?.bundle??BUNDLE,'--source',source,'--destination',destination],io);}await snapshotExtraDomains(folder,io.snapshotRelease,execute,io);return savedHashes(folder);}
 function abortable(promise,signal){
  signal.throwIfAborted();
  return new Promise((resolve,reject)=>{
@@ -42,9 +55,6 @@ function installationURL(receipt,bundle){
  if(typeof url!=='string'||!url.trim())throw Error('Installed app readback differs: invalid OS installation URL');
  return url;
 }
-/** CoreDevice can briefly return its previous catalogue after a successful OS
- * install. Poll reads only: one install, exact identity, fresh receipt URL when
- * supplied, and no saved-after snapshot until that metadata is observed. */
 export async function waitForInstalledMetadata(release,receipt,io={}){
  const timeout=io.readbackTimeoutMs??20000,interval=io.readbackPollMs??500;
  if(!Number.isInteger(timeout)||timeout<1||timeout>30000||!Number.isInteger(interval)||interval<1||interval>1000)throw Error('Invalid bounded installed-metadata polling policy');
@@ -70,15 +80,22 @@ export async function waitForInstalledMetadata(release,receipt,io={}){
   throw timedOut();
  }finally{clearTimeout(timer);io.signal?.removeEventListener('abort',stop);}
 }
+function newerThanCandidate(installed,release,product){
+ if(!product)return Number(installed.bundleVersion)>Number(release.build);
+ // Shelf Lens shipped with a two-component marketing version. Compare without altering device identity.
+ const normalized=value=>appOnly(product)&&/^\d+\.\d+$/.test(value.version)?{...value,version:value.version+'.0'}:value;
+ return compareRelease(normalized(installed),normalized(release))>0;
+}
 export async function installAndVerify(app,release,attempt,io={}){
  const installed=await(io.installedApp??installedApp)(io);
- if(!installed&&io.bootstrap===true){
+ if(io.bootstrap===true){
+  if(installed!==null)throw Error('Bootstrap requires an absent destination app');
   await io.beforeInstall?.();
   const receipt=await(io.device??device)(['install','app',app],io);
   const readback=await waitForInstalledMetadata(release,receipt,io);
   return {receipt,savedFiles:0,installedURL:readback.url,verifiedAt:Date.now(),bootstrap:true};
  }
- if(!installed||(!io.allowUpgrade&&(installed.bundleVersion!==release.build||installed.version!==release.version||installed.url!==release.installedURL))||(io.allowUpgrade&&(io.product?compareRelease(installed,release)>0:Number(installed.bundleVersion)>Number(release.build))))throw Error('Installed identity differs from the saved release; refuse a downgrade');
+ if(!installed||(!io.allowUpgrade&&(installed.bundleVersion!==release.build||installed.version!==release.version||installed.url!==release.installedURL))||(io.allowUpgrade&&newerThanCandidate(installed,release,io.product)))throw Error('Installed identity differs from the saved release; refuse a downgrade');
  const preserved=io.previousRelease??release;
  if(io.previousRelease&&(installed.bundleVersion!==preserved.build||installed.version!==preserved.version||installed.url!==preserved.installedURL))throw Error('Installed identity differs from preservation baseline');
  if(io.allowUpgrade&&!io.previousRelease&&releaseCapabilities(release.capabilities,io.product?.appGroup).kind==='unimagic-sharing')throw Error('Shared upgrade requires a verified installed preservation baseline');

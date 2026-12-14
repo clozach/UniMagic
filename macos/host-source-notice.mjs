@@ -3,7 +3,6 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Ship the exact local adaptations, including preview builds before a release tag exists.
 export function sealHostSource(app, identity) {
   const macos = fileURLToPath(new URL('.', import.meta.url));
   const helper = join(app, 'Contents/Helpers/PickerHost.app');

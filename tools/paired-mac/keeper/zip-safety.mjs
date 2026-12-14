@@ -1,6 +1,4 @@
 import {inflateRawSync,crc32} from 'node:zlib';
-/** Validate extraction geometry before ditto sees an authenticated archive.
- * No ZIP64, multi-disk, encryption, links, duplicate/traversal paths or bombs. */
 export function requireSafeZip(bytes,root,{maximumEntries=20000,maximumFile=250*1024*1024,maximumTotal=750*1024*1024}={}){
  let end=-1;
  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(bytes.readUInt32LE(i)===0x06054b50){end=i;break;}

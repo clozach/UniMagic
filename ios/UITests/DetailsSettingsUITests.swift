@@ -42,11 +42,11 @@ final class DetailsSettingsUITests: XCTestCase {
         let symbolSettings = app.buttons["category-symbol-settings-" + customID]
         XCTAssertTrue(symbolSettings.waitForExistence(timeout: 5), app.debugDescription)
         symbolSettings.tap()
-        XCTAssertTrue(reset.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(reset.isEnabled)
+        let restore = app.buttons["Reset original symbol"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5), app.debugDescription)
         capture("after-category-symbol-settings")
-        reset.tap()
-        XCTAssertTrue(wait { !reset.isEnabled }, app.debugDescription)
+        restore.tap()
+        XCTAssertTrue(wait { symbolSettings.value as? String == "Original" }, app.debugDescription)
         capture("after-category-default-restored")
     }
 
@@ -54,11 +54,11 @@ final class DetailsSettingsUITests: XCTestCase {
         launchPicker()
         app.buttons["category-settings"].tap()
         filterCategories("Musical Symbols")
-        let toggle = app.switches["category-enabled-block:Musical Symbols"]
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "UniChar sample")).firstMatch.exists)
-        reveal(toggle, in: app.collectionViews["category-settings-list"])
+        let toggle = app.buttons["category-enabled-block:Musical Symbols"]
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UniChar sample")).firstMatch.exists)
+        reveal(toggle, in: app.tables["category-header-list"])
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Unicode block")).firstMatch.exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Unicode block")).firstMatch.exists)
         let old = toggle.value as? String
         toggle.tap()
         XCTAssertTrue(wait { toggle.value as? String != old })
@@ -67,20 +67,20 @@ final class DetailsSettingsUITests: XCTestCase {
         app.terminate(); launchPicker()
         app.buttons["category-settings"].tap()
         filterCategories("Musical Symbols")
-        reveal(toggle, in: app.collectionViews["category-settings-list"])
+        reveal(toggle, in: app.tables["category-header-list"])
         XCTAssertEqual(toggle.value as? String, changed, "Visibility survives restart")
         toggle.tap()
         XCTAssertTrue(wait { toggle.value as? String == old })
     }
 
-    func testShowInHiddenCategoryAndHelpRoute() {
+    func testShowInHiddenCategoryAndReturn() {
         launchPicker()
         app.buttons["category-settings"].tap()
         filterCategories("Miscellaneous Technical")
-        let visibility = app.switches["category-enabled-block:Miscellaneous Technical"]
-        if visibility.value as? String == "1" { visibility.tap() }
-        XCTAssertTrue(wait { visibility.value as? String == "0" })
-        app.buttons["category-settings-done"].tap()
+        let visibility = app.buttons["category-enabled-block:Miscellaneous Technical"]
+        if visibility.value as? String == "Shown" { visibility.tap() }
+        XCTAssertTrue(wait { visibility.value as? String == "Hidden" })
+        app.buttons["category-settings"].tap()
         searchFor("U+2308")
         app.buttons["glyph-2308"].firstMatch.press(forDuration: 0.7)
         let show = app.buttons["glyph-show-in-category"]
@@ -97,12 +97,7 @@ final class DetailsSettingsUITests: XCTestCase {
         capture("after-hidden-category-context")
         app.buttons["app-context-back"].tap()
         XCTAssertTrue(wait { self.app.textFields["glyph-search"].value as? String == "U+2308" })
-        app.buttons["Help"].tap()
-        capture("after-help")
-        let field = app.descendants(matching: .any)["keyboard-test-field"].firstMatch
-        for _ in 0..<5 where !field.isHittable { app.swipeUp() }
-        XCTAssertTrue(field.exists, app.debugDescription)
-        capture("after-help-keyboard-route")
+        XCTAssertFalse(app.buttons["Help"].exists)
     }
 
     func testNonprintingAndWideCategorySymbols() {
@@ -124,8 +119,8 @@ final class DetailsSettingsUITests: XCTestCase {
             filterCategories("Runic")
             app.buttons["category-symbol-settings-block:Runic"].tap()
             capture("category-exemplar-" + name)
-            reset.tap()
-            XCTAssertTrue(wait { !reset.isEnabled })
+            app.buttons["Reset original symbol"].tap()
+            XCTAssertTrue(wait { self.app.buttons["category-symbol-settings-block:Runic"].value as? String == "Original" })
         }
     }
 
@@ -141,18 +136,22 @@ final class DetailsSettingsUITests: XCTestCase {
     private func searchFor(_ term: String) {
         let search = app.textFields["glyph-search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
+        if app.buttons["Clear search"].isHittable { app.buttons["Clear search"].tap() }
         search.tap()
         if app.buttons["keyboard-search"].waitForExistence(timeout: 1) {
             app.buttons["Next keyboard"].firstMatch.press(forDuration: 1)
             app.cells["English (US)"].tap()
         }
-        if app.buttons["Clear search"].isEnabled { app.buttons["Clear search"].tap() }
         search.typeText(term + "\n")
     }
     private func filterCategories(_ term: String) {
-        let search = app.textFields["category-filter"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5), app.debugDescription)
-        search.tap(); search.typeText(term + "\n")
+        if app.tables["category-header-list"].exists && !app.textFields["category-filter"].exists {
+            searchFor(term)
+            return
+        }
+        let field = app.textFields["category-filter"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
+        field.tap(); field.typeText(term + "\n")
     }
     private func wait(_ condition: @escaping () -> Bool) -> Bool {
         XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)], timeout: 8) == .completed

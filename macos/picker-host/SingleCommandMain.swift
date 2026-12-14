@@ -2,8 +2,6 @@
 import AppKit
 import Carbon
 
-/// Runs one bundled extension in Tinycast's own runtime, native palette and action system.
-/// The outer app owns the menu bar, global shortcut, settings and updates.
 @main @MainActor
 enum SingleCommandMain {
     static let entry = "extension:unimagic/unimagic"
@@ -18,9 +16,8 @@ enum SingleCommandMain {
     }
 
     nonisolated static var commandDirectory: URL {
-        // Contents/Helpers/PickerHost.app → outer Contents/Resources/TinycastExtension.
         Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/TinycastExtension", isDirectory: true)
+            .appendingPathComponent("Resources/PickerCommand", isDirectory: true)
     }
 
     static func reply(_ message: String) {
@@ -65,7 +62,6 @@ enum SingleCommandMain {
                ProcessInfo.processInfo.environment["UNIMAGIC_FIXTURE"] == "1" {
                 NSApp.appearance = NSAppearance(named: mode == "dark" ? .darkAqua : .aqua)
             }
-            if ProcessInfo.processInfo.environment["UNIMAGIC_FIXTURE"] != "1" { HostInteraction.listen() }
             SingleCommandMain.reply("ready")
             do {
                 for try await command in FileHandle.standardInput.bytes.lines {
@@ -73,7 +69,6 @@ enum SingleCommandMain {
                     case "show":
                         if !core.paletteCoordinator.isVisible,
                            let entry = core.extensions.launcherEntry(forEntryID: SingleCommandMain.entry) {
-                            // Finder/menu opening is distinct from the untouched first press of the global shortcut.
                             core.extensionCoordinator.runExtensionCommand(entry)
                         }
                     case "invoke":
@@ -86,7 +81,6 @@ enum SingleCommandMain {
             } catch {
                 SingleCommandMain.reply("error Controller disconnected.")
             }
-            // The controller closed the pipe, either on quit/update or if it crashed.
             NSApp.terminate(nil)
         }
     }

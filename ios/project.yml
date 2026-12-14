@@ -25,6 +25,9 @@ targets:
       - path: Controls/OpenUnimagic.swift
       - path: Resources
         buildPhase: resources
+      - path: Fonts
+        type: folder
+        buildPhase: resources
     info:
       path: Generated/App-Info.plist
       properties:
@@ -33,13 +36,15 @@ targets:
         CFBundleDisplayName: UniMagic
         UniMagicVisibilityAppGroup: group.com.clozach.unimagic.visibility
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: com.clozach.unimagic
             CFBundleURLSchemes: [unimagic]
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: com.clozach.unimagic
         CODE_SIGN_ENTITLEMENTS: App/Unimagic.entitlements
     dependencies:
@@ -55,6 +60,9 @@ targets:
       - path: Engine
         excludes: [Tests]
       - path: Resources
+        buildPhase: resources
+      - path: Fonts
+        type: folder
         buildPhase: resources
     info:
       path: Generated/Keyboard-Info.plist

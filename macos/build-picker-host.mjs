@@ -1,5 +1,3 @@
-// Build Tinycast's single-command helper from its pinned public source. It is a
-// separate AGPL executable. The MIT controller talks to it through standard I/O.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';

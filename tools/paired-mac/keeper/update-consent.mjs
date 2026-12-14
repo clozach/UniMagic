@@ -8,7 +8,6 @@ export function parseUpdateConsent(bytes,product){
  if(!value||Array.isArray(value)||Object.keys(value).some(k=>!keys.includes(k))||value.schemaVersion!==1||value.product!==product.bundle||typeof value.automaticUpdates!=='boolean'||!uuid.test(value.revision)||!(value.manualCheckRequest==null||uuid.test(value.manualCheckRequest)))throw Error('Invalid update consent');
  return value;
 }
-/** This reads the device now, never a cached ON value. Failure is a deferral. */
 export async function readUpdateConsent(product,workspace,io={}){
  mkdirSync(workspace,{recursive:true,mode:0o700});const file=join(workspace,'consent.json');
  try{

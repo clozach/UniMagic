@@ -1,18 +1,45 @@
 import Foundation
 
 extension PickerModel {
-    func apply(_ snapshot: PickerWorkerSnapshot) {
-        let categories = snapshot.categories.map { category -> BrowseCategory in
+    func setCollections(_ collections: [GlyphCollection]) {
+        guard collections != storedCollections else { return }
+        let previous = collectionsBySection
+        storedCollections = collections
+        collectionsBySection = Dictionary(uniqueKeysWithValues: collections.map { ($0.browseCategoryID, $0) })
+        guard case .ready = data.library else { return }
+        let invalidated = Set(previous.compactMap { id, item in
+            collectionsBySection[id]?.glyphs != item.glyphs ? id : nil
+        })
+        for id in invalidated {
+            pageGenerations[id, default: 0] += 1
+            anchors.removeValue(forKey: id)
+        }
+        returnLocations.removeAll { invalidated.contains($0.categoryID) }
+        if let contextTarget, invalidated.contains(contextTarget.categoryID) {
+            self.contextTarget = nil
+            contextGeneration += 1
+        }
+        apply(PickerWorkerSnapshot(categories: categories, preferences: preferences, utilityCounts: [:],
+                                   canEditVisibility: canEditCategoryVisibility, warning: nil), invalidated: invalidated)
+        ensureSectionLoaded(selectedCategoryID)
+    }
+
+    func apply(_ snapshot: PickerWorkerSnapshot, invalidated: Set<String> = []) {
+        let builtIns = snapshot.categories.filter { $0.collectionID == nil }
+        let ordered = builtIns.filter(\.isUtility) + storedCollections.map(\.browseCategory) + builtIns.filter { !$0.isUtility }
+        let categories = ordered.map { category -> BrowseCategory in
             var next = category; next.exemplarOverride = snapshot.preferences.exemplarOverrides[category.id]; return next
         }
         let enabled = categories.filter { snapshot.preferences.categoryVisibility[$0.id] ?? $0.defaultEnabled }
-        let displayed = categories.filter { candidate in enabled.contains { $0.id == candidate.id } || candidate.id == contextTarget?.categoryID }
+        let enabledIDs = Set(enabled.map(\.id))
+        let displayed = categories.filter { enabledIDs.contains($0.id) || $0.id == contextTarget?.categoryID }
         let old = Dictionary(uniqueKeysWithValues: sections.map { ($0.id, $0) })
         let next = displayed.map { category -> PickerBrowseSection in
-            if var existing = old[category.id] { existing.category = category; return existing }
+            if !invalidated.contains(category.id), var existing = old[category.id] { existing.category = category; return existing }
             return PickerBrowseSection(category: category, totalCount: snapshot.utilityCounts[category.id])
         }
-        for id in old.keys where !next.contains(where: { $0.id == id }) { pageGenerations[id, default: 0] += 1 }
+        let displayedIDs = Set(displayed.map(\.id))
+        for id in old.keys where !displayedIDs.contains(id) { pageGenerations[id, default: 0] += 1 }
         change {
             $0.categories = categories; $0.enabled = enabled; $0.sections = next
             $0.preferences = snapshot.preferences; $0.canEditVisibility = snapshot.canEditVisibility
@@ -32,8 +59,6 @@ extension PickerModel {
     func loadPreviousPage(_ categoryID: String) { requestPage(categoryID, leading: true) }
     func loadMore(_ titleOrID: String) { if let id = resolveCategory(titleOrID)?.id { loadNextPage(id) } }
 
-    /// The scroll surface reserves full section geometry. Jump straight to a far-away
-    /// catalogue page. Recents follows its saved keyset cursor to keep duplicates stable.
     func demandVisible(_ categoryID: String, positions: ClosedRange<Int>) {
         guard let section = sections.first(where: { $0.id == categoryID }) else { return }
         if case .loading = section.load { return }
@@ -81,7 +106,7 @@ extension PickerModel {
             guard let index = state.sections.firstIndex(where: { $0.id == categoryID }) else { return }
             if leading { state.sections[index].leadingLoad = .loading } else { state.sections[index].load = .loading }
         }
-        worker.page(category: section.category, cursor: cursor, usage: browsingUsage) { [weak self] result in
+        worker.page(category: section.category, collection: collectionsBySection[categoryID], cursor: cursor, usage: browsingUsage) { [weak self] result in
             Task { @MainActor in
                 guard let self, self.pageGenerations[categoryID, default: 0] == generation else { return }
                 switch result {
@@ -175,9 +200,9 @@ extension PickerModel {
     }
     func selectCategory(_ titleOrID: String, requestScroll: Bool = true) { if let id = resolveCategory(titleOrID)?.id { selectCategory(id: id, requestScroll: requestScroll) } }
     func resolveCategory(_ titleOrID: String) -> BrowseCategory? { categories.first { $0.id == titleOrID } ?? categories.first { $0.title == titleOrID } }
-    func visibleSectionChanged(_ categoryID: String, leadingOccurrenceID: String? = nil) {
+    func visibleSectionChanged(_ categoryID: String, leadingOccurrenceID: String? = nil, rowOffset: CGFloat? = nil) {
         guard sections.contains(where: { $0.id == categoryID }) else { return }
-        if let leadingOccurrenceID { anchors[categoryID] = leadingOccurrenceID }
+        if let leadingOccurrenceID { anchors[categoryID] = VisibleOccurrence(id: leadingOccurrenceID, rowOffset: rowOffset) }
         let returningToUtility = selectedCategoryID != categoryID && categories.first(where: { $0.id == categoryID })?.isUtility == true
         guard selectedCategoryID != categoryID else { return }
         change { $0.selectedCategoryID = categoryID }

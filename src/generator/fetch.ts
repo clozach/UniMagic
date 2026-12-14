@@ -1,4 +1,3 @@
-/** Checksum-verified, atomic cache for pinned build-time Unicode sources. */
 import {
   existsSync,
   mkdirSync,
@@ -53,11 +52,6 @@ export function verifyPinnedSource(filename: string, text: string, expected: str
   return text;
 }
 
-/**
- * Read a verified cache entry or fetch its pinned URL. Set
- * UNIMAGIC_REFRESH_SOURCES=1 for an explicit network refresh; a failed fetch or
- * checksum never replaces the last verified cache file.
- */
 export async function getCached(filename: string, source: PinnedSource): Promise<string> {
   if (!existsSync(CACHE_DIR)) mkdirSync(CACHE_DIR, { recursive: true });
   const path = resolve(CACHE_DIR, filename);

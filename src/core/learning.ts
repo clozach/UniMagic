@@ -23,26 +23,18 @@ import {
 } from "./schema";
 import { normalizeSearchText } from "./search-text";
 
-// ─────────────────────────────────────────────────────────────────────────
-// Query → words
-// ─────────────────────────────────────────────────────────────────────────
-
-/** True if the word ends in an emoji/pictographic char (Emotif excluded these). */
 export function endsWithEmoji(word: string): boolean {
   return /\p{Extended_Pictographic}$/u.test(word);
 }
 
-/** Normalize a query the same way everywhere: lowercase, trim. NO diacritic fold. */
 export function normQuery(q: string): string {
   return q.toLowerCase().trim();
 }
 
-/** Split a query into lowercased words (whitespace-separated, non-empty). */
 export function toWords(q: string): string[] {
   return normQuery(q).split(/\s+/).filter(Boolean);
 }
 
-/** Emotif parseForVoting: the last two non-emoji words of the query. */
 export function parseForVoting(q: string): {
   ultimate?: string;
   penultimate?: string;
@@ -53,10 +45,6 @@ export function parseForVoting(q: string): {
   return { ultimate, penultimate };
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Store queries (read-only)
-// ─────────────────────────────────────────────────────────────────────────
-
 function findAlias(
   data: UnimagicData,
   term: string,
@@ -65,17 +53,10 @@ function findAlias(
   return data.learned.find((a) => a.term === term && a.hexseq === hexseq);
 }
 
-/** All learned/provisional aliases for a glyph (detail-card chips). */
 export function aliasesFor(data: UnimagicData, hexseq: string): LearnedAlias[] {
   return data.learned.filter((a) => a.hexseq === hexseq);
 }
 
-/**
- * Learned/provisional score contribution for a glyph given a query. A term
- * contributes its full score on an exact match and on a prefix match (design:
- * prefix favored over substring); presence alone (even score 0) is what lets a
- * provisional alias inject the glyph into results. Returns the score-sum.
- */
 export function learnedBoost(
   data: UnimagicData,
   q: string,
@@ -91,12 +72,6 @@ export function learnedBoost(
   return sum;
 }
 
-/**
- * Every glyph whose learned/provisional alias matches the query, with its
- * score-sum. Used by search to INJECT learned matches that the corpus index
- * wouldn't surface on its own (recall from provisional aliases at score 0).
- * Exact-term and prefix-term matches both qualify.
- */
 export function learnedMatches(
   data: UnimagicData,
   q: string,
@@ -112,10 +87,6 @@ export function learnedMatches(
   return out;
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Store mutations (pure — return a NEW store; host persists it)
-// ─────────────────────────────────────────────────────────────────────────
-
 function cloneData(data: UnimagicData): UnimagicData {
   return {
     version: data.version,
@@ -124,12 +95,6 @@ function cloneData(data: UnimagicData): UnimagicData {
   };
 }
 
-/**
- * Create-or-upvote one alias of a given type. If a `provisional` alias exists
- * and we're voting it as `learned`, it GRADUATES (type flips) and upvotes.
- * If a `learned` alias already exists, a weaker provisional vote for the same
- * pair upvotes the learned row rather than downgrading it.
- */
 function voteAlias(
   next: UnimagicData,
   term: string,
@@ -138,7 +103,6 @@ function voteAlias(
 ): void {
   const existing = findAlias(next, term, hexseq);
   if (existing) {
-    // Never downgrade learned → provisional; a provisional voted as learned graduates.
     if (type === "learned" && existing.type === "provisional") {
       existing.type = "learned";
     }
@@ -153,10 +117,6 @@ function voteAlias(
   });
 }
 
-/**
- * Apply the dual up-vote for a pick of `hexseq` after searching `query`.
- * Returns a new store. (Emotif upVote, plus Unimagic graduation.)
- */
 export function upVote(
   data: UnimagicData,
   query: string,
@@ -166,8 +126,6 @@ export function upVote(
   const { ultimate, penultimate } = parseForVoting(query);
   if (ultimate) voteAlias(next, ultimate, hexseq, "learned");
   if (penultimate) {
-    // If the penultimate is already a learned alias for this glyph, strengthen
-    // it (still upvote) rather than adding a competing provisional row.
     const learned = next.learned.find(
       (a) => a.term === penultimate && a.hexseq === hexseq && a.type === "learned",
     );
@@ -193,7 +151,6 @@ export function teach(
   return next;
 }
 
-/** Remove a learned/provisional alias (the ✕ unlearn). Returns a new store. */
 export function unlearn(
   data: UnimagicData,
   term: string,
@@ -206,11 +163,6 @@ export function unlearn(
   return next;
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// Usage (frequently-used + usage boost)
-// ─────────────────────────────────────────────────────────────────────────
-
-/** Increment the usage tally for a glyph. Returns a new store. */
 export function recordUsage(data: UnimagicData, hexseq: string): UnimagicData {
   const next = cloneData(data);
   const entry = next.usage.find((u) => u.hexseq === hexseq);
@@ -219,7 +171,6 @@ export function recordUsage(data: UnimagicData, hexseq: string): UnimagicData {
   return next;
 }
 
-/** Top-N most-used glyph hexseqs, descending (design: "Frequently used" = top 25). */
 export function frequentlyUsed(data: UnimagicData, n = 25): string[] {
   return [...data.usage]
     .sort((a: UsageEntry, b: UsageEntry) => b.count - a.count)

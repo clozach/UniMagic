@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Produce unsigned public iOS resources. The outer Mac app seals these bytes.
 import {spawnSync} from 'node:child_process';
 import {mkdirSync,cpSync,readdirSync,rmSync,readFileSync,writeFileSync,lstatSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
@@ -11,7 +10,7 @@ function run(command,args,options={}){const result=spawnSync(command,args,{encod
 run('/bin/bash',[join(source,'build.sh'),'unsigned-device'],{env:{...process.env,UNIMAGIC_BUILD_ROOT:buildRoot},stdio:'inherit'});
 mkdirSync(output,{recursive:true});const stage=join(buildRoot,'public-payload'),app=join(stage,'Unimagic.app');mkdirSync(stage,{recursive:true});
 cpSync(join(buildRoot,'DerivedData/Build/Products/Debug-iphoneos/Unimagic.app'),app,{recursive:true});
-function sanitize(folder){for(const name of readdirSync(folder)){const file=join(folder,name);if(lstatSync(file).isSymbolicLink())throw Error('Unexpected public payload symlink');if(name==='_CodeSignature'||name==='embedded.mobileprovision'||name==='RecentsSeed.json'||name.endsWith('.ttf'))rmSync(file,{recursive:true,force:true});else if(lstatSync(file).isDirectory())sanitize(file);}}
+function sanitize(folder){for(const name of readdirSync(folder)){const file=join(folder,name);if(lstatSync(file).isSymbolicLink())throw Error('Unexpected public payload symlink');if(name==='_CodeSignature'||name==='embedded.mobileprovision'||name==='RecentsSeed.json'||name==='UniCharCategories.ttf')rmSync(file,{recursive:true,force:true});else if(lstatSync(file).isDirectory())sanitize(file);}}
 sanitize(app);
 const plist=key=>run('/usr/bin/plutil',['-extract',key,'raw',join(app,'Info.plist')]);
 const archive='UniMagic-iOS.unsigned.zip',archivePath=join(output,archive);rmSync(archivePath,{force:true});

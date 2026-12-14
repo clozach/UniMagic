@@ -1,6 +1,6 @@
-// Fixed renewal policy. Healthy checks do not contact the phone or Apple.
 export const HOUR=3600000,RENEW_WITHIN=48*HOUR,PROMPT_WITHIN=24*HOUR,RETRY_RENEW_AFTER=6*HOUR,UNREACHABLE_GRACE=30*60000;
 export function plan(state,now,{force=false}={}){
+ if(state.bootstrapAttempt)return 'review';
  if(!state.release)return 'unconfigured';
  if(!force&&state.kind==='needs_auth')return 'authentication';
  if(!force&&state.kind==='needs_review')return 'review';

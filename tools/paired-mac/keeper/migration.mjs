@@ -17,8 +17,6 @@ export function migrationProcesses(processes,side){
   const values=strings(process).map(value=>{try{return decodeURIComponent(value);}catch{return value;}});
   if(values.some(value=>bundles.includes(value)))return true;
   if(values.some(value=>value.includes('/'+app+'.app/')&&(value.endsWith('/'+app)||value.endsWith('/UnimagicKeyboard.appex/UnimagicKeyboard'))))return true;
-  // An executable basename alone cannot distinguish PowWorm's keyboard from
-  // the standalone one. Refuse uncertain evidence rather than label a peer.
   const name=process.name??process.processName;
   if(names.includes(name)&&!values.some(value=>value.includes('.app/')))throw Error('Migration process owner is ambiguous; require full executable paths');
   return false;
@@ -40,7 +38,6 @@ function validateStore(folder,host){
 }
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 
-/** Enumerating an inaccessible container is a failure, never "empty". */
 async function hostSnapshot(host,side,folder,io){
  const bundle=host[side],execute=io.device??device,files={};
  const list=async(path)=>{
@@ -79,8 +76,6 @@ export async function inspectMigration(folder,{side='source',io={}}={}){
  const result={schemaVersion:1,kind:'unimagic-host-transfer',side,files};atomicJSON(join(folder,'manifest.json'),result);return result;
 }
 
-/** Two stable copies fence active writers. Originals are read only. No history
- * is synthesized, reordered or merged. Keep these snapshots private. */
 export async function exportMigration(folder,{io={}}={}){
  if(existsSync(folder))throw Error('Export requires a new private directory');
  mkdirSync(folder,{recursive:true,mode:0o700});
@@ -103,8 +98,6 @@ export function readMigration(folder){
  return manifest;
 }
 
-/** Restore only to new destinations, or against a separately captured exact
- * baseline. A newer destination stops the transaction; retries skip matches. */
 export async function importMigration(folder,{expected,workspace,io={}}={}){
  const lock=(io.lock??takeLock)(UNIMAGIC_PRODUCT.lockPath);if(!lock)throw Error('Another installation or renewal is active');
  try{
@@ -114,12 +107,9 @@ export async function importMigration(folder,{expected,workspace,io={}}={}){
   if(Object.keys(before.files).some(path=>/-wal$|-shm$|-journal$/.test(path)))throw Error('Destination SQLite sidecar present; close and checkpoint before import');
   if(expected&&(expected.schemaVersion!==1||expected.side!=='destination'))throw Error('Expected destination snapshot required');
   for(const [path,digest]of Object.entries(before.files))if(digest!==manifest.files[path]&&digest!==expected?.files?.[path])throw Error('Destination has newer or unapproved data: '+path);
-  // Absence is part of the CAS as well: disappearance since baseline is not new.
   if(expected)for(const path of Object.keys(expected.files))if(!before.files[path])throw Error('Destination baseline file disappeared: '+path);
   const approved={...before.files};
   for(const host of hosts){
-   // Recheck the whole host immediately before its writes, rather than relying
-   // on the snapshot made before the other host was transferred.
    const fresh=await hostSnapshot(host,'destination',join(workspace,'cas-'+host.name),io);
    for(const path of new Set([...Object.keys(fresh),...Object.keys(approved).filter(p=>p.startsWith(host.name+'/'))]))if(fresh[path]!==approved[path])throw Error('Destination changed before import: '+path);
    for(const path of stores){

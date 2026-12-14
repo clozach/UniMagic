@@ -1,7 +1,6 @@
 import {spawn} from 'node:child_process';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const groupAlive=pid=>{try{process.kill(-pid,0);return true;}catch(error){return error.code==='EPERM';}};
-/** Own process group only. Cancellation drains children before releasing ownership. */
 export function run(command,args,{cwd,signal,timeout=120000,onChild=()=>{}}={}){
  return new Promise((resolve,reject)=>{
   signal?.throwIfAborted();

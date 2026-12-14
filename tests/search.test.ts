@@ -60,8 +60,6 @@ describe("search — fixture (deterministic core behavior)", () => {
   });
 });
 
-// ── Query goldens against the REAL generated corpus (DoD #2). Skipped until
-//    `just gen` has produced unimagic-corpus.json. ────────────────────────
 describe("search — query goldens (real corpus)", () => {
   const corpus = loadCorpus();
   const t = corpus ? test : test.skip;
@@ -72,12 +70,8 @@ describe("search — query goldens (real corpus)", () => {
     const isArrow = (r: { set?: string; name: string }) =>
       r.set === "Arrows" || /arrow/i.test(r.name);
     const fresh = search({ index, data: emptyData() }, "arrow");
-    // Fresh corpus: the top hit is an arrow, and → is findable. No single arrow
-    // is canonically #1 over the others (← is as valid as →); the mock's
-    // →-first was a *learned* alias, asserted next.
     expect(isArrow(fresh[0].record)).toBe(true);
     expect(fresh.some((h) => norm(h.hexseq) === "2192")).toBe(true);
-    // Teaching "arrow" → → makes it rank #1 (design state 2: learned beats builtin).
     const taught = upVote(emptyData(), "arrow", "2192");
     expect(norm(search({ index, data: taught }, "arrow")[0].hexseq)).toBe("2192");
   });
@@ -136,7 +130,6 @@ describe("search — words taught to a skin-tone variant", () => {
 
 describe("search — real corpus: KK → 🧘🏻‍♀️", () => {
   const corpus = loadCorpus();
-  // ㏍ is named "square kk", so one pick lands 🧘🏻‍♀️ 4th, as for any glyph; the second wins.
   test.skipIf(!corpus)("a word picked twice on 🧘🏻‍♀️ ranks it first; the base keeps its own words", () => {
     const index = buildIndex(corpus!);
     const light = "1F9D8 1F3FB 200D 2640";

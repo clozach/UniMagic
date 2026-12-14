@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname,join} from 'node:path';
 import {checkProductUpdates} from './product-feed.mjs';
 import {UNIMAGIC_PRODUCT} from './products.mjs';
+import {readMaintenance,saveMaintenance} from './state.mjs';
 const uuid='00000000-0000-4000-8000-000000000001';
 function fixture(on=false,request=null){
  const product={...UNIMAGIC_PRODUCT,home:mkdtempSync(join(tmpdir(),'um-feed-'))},effects=[],policy={schemaVersion:1,product:UNIMAGIC_PRODUCT.bundle,revision:uuid,automaticUpdates:on,manualCheckRequest:request};
@@ -23,7 +24,48 @@ test('automatic on performs exact authenticated signing/install chain then repor
 });
 test('fresh off before install blocks feature mutation and writes error status',async()=>{
  const f=fixture(true);let reads=0;f.io.readConsent=async()=>({kind:'read',policy:{...f.policy,automaticUpdates:++reads<3}});
+ const initial={kind:'healthy',release:{hash:'verified'},receipt:'retained'};
+ saveMaintenance(initial,f.product.home);
+ const state=join(f.product.home,'state.json'),before=readFileSync(state);
  assert.equal((await checkProductUpdates(f.product,{trustedMacApp:'trusted',io:f.io})).kind,'error');assert.ok(!f.effects.includes('install'));assert.ok(f.effects.includes('error'));
+ assert.deepEqual(readFileSync(state),before);
+});
+
+test('scheduled and manual feature checks stop at a preservation hold before any device or network work',async t=>{
+ for(const kind of ['needs_review','installing']){
+  for(const manual of [false,true]){
+   const f=fixture(true,uuid);
+   t.after(()=>rmSync(f.product.home,{recursive:true,force:true}));
+   saveMaintenance({kind,release:{hash:'last-verified'},receipt:'retained'},f.product.home);
+   const state=join(f.product.home,'state.json'),before=readFileSync(state);
+   f.io.readConsent=async()=>{f.effects.push('read consent');return {kind:'read',policy:f.policy};};
+   f.io.installedApp=async()=>{f.effects.push('read device');return null;};
+   await assert.rejects(checkProductUpdates(f.product,{trustedMacApp:'trusted',manual,io:f.io}),/Review the retained/);
+   assert.deepEqual(f.effects,['unlock']);
+   assert.deepEqual(readFileSync(state),before);
+   assert.equal(existsSync(join(f.product.home,'feed-state.json')),false);
+  }
+ }
+});
+
+test('feature install readback failure and receipt-write failure both retain the last verified release',async t=>{
+ for(const expected of ['needs_review','installing']){
+  const f=fixture(true);
+  t.after(()=>rmSync(f.product.home,{recursive:true,force:true}));
+  const release={hash:'last-verified'};
+  saveMaintenance({kind:'healthy',release,receipt:'retained'},f.product.home);
+  f.io.install=async(_app,_release,attempt,io)=>{
+   await io.beforeInstall();
+   assert.equal(readMaintenance(f.product.home).kind,'installing');
+   if(expected==='needs_review')throw Error('Installed app readback differs');
+   mkdirSync(join(dirname(attempt),'receipt.json'));
+   return {installedURL:'verified-new-url'};
+  };
+  assert.equal((await checkProductUpdates(f.product,{io:f.io})).kind,'error');
+  const saved=readMaintenance(f.product.home);
+  assert.equal(saved.kind,expected);assert.deepEqual(saved.release,release);assert.equal(saved.receipt,'retained');
+  await assert.rejects(checkProductUpdates(f.product,{io:f.io}),/Review the retained/);
+ }
 });
 
 test('the paired Mac reads stable releases independently of the legacy Latest tag', async()=>{

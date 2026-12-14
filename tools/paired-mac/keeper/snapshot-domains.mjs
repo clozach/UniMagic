@@ -1,13 +1,12 @@
+import {appOnly} from './products.mjs';
 import {embeddedKeyboardBuild} from './signing-targets.mjs';
 import {join} from 'node:path';
 import {mkdirSync} from 'node:fs';
 import {releaseCapabilities} from './release-capabilities.mjs';
 
-/** Snapshot the installed release's stores, including keyboard-local history.
- * Optional directories are skipped only after successful explicit enumeration;
- * an inaccessible container or failed listing must stop before installation. */
 export async function snapshotExtraDomains(folder,release,device,io={}) {
  const domains=[];
+ if(appOnly(io.product))domains.push({name:'app',type:'appDataContainer',identifier:io.product.bundle});
  if(release?.targets?release.targets.includes('keyboard'):embeddedKeyboardBuild(release?.build))
   domains.push({name:'keyboard',type:'appDataContainer',identifier:(io.product?.bundle??'com.clozach.amaanah.alerts')+'.keyboard'});
  const capabilities=releaseCapabilities(release?.capabilities,io.product?.appGroup);
@@ -20,6 +19,14 @@ export async function snapshotExtraDomains(folder,release,device,io={}) {
    return response.result.files;
   };
   const root=await list();
+  if(domain.name==='app'){
+   for(const name of ['Documents','Library']){
+    if(!root.some(file=>file.name===name&&file.resources?.isDirectory))throw Error('Shelf Lens data directory unavailable: '+name);
+   }
+   const destination=join(folder,'app','documents');
+   mkdirSync(destination,{recursive:true,mode:0o700});
+   await device(['copy','from',...args,'--source','Documents','--destination',destination],io);
+  }
   if(!root.some(file=>file.name==='Library'&&file.resources?.isDirectory))continue;
   const files=await list('Library');
   for(const [name,source] of [['support','Application Support'],['preferences','Preferences']]){

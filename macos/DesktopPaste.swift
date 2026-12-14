@@ -2,7 +2,6 @@ import AppKit
 import ApplicationServices
 import Carbon
 
-/// Paste from the same signed controller that owns UniMagic's Accessibility grant.
 @MainActor final class DesktopPaste {
   private var lastExternal: NSRunningApplication?
   private var target: NSRunningApplication?
@@ -30,8 +29,6 @@ import Carbon
     board.clearContents()
     board.setString(text, forType: .string)
     guard !fixture else { return }
-    // Favor the target the palette itself saw. If it covered our own settings
-    // window or helper, retain the external app seen before it was opened.
     if let observedPID, let observed = NSRunningApplication(processIdentifier: observedPID),
        isExternal(observed) { target = observed }
     guard let target, isExternal(target) else { report("Copied. The original app is no longer available."); return }
@@ -58,7 +55,5 @@ import Carbon
   private func isExternal(_ app: NSRunningApplication) -> Bool {
     !app.isTerminated && app.processIdentifier != ProcessInfo.processInfo.processIdentifier
       && app.bundleIdentifier != "com.clozach.unimagic.mac.picker"
-      && app.bundleIdentifier != "com.tinycast.app"
-      && app.bundleIdentifier?.hasPrefix("com.tinycast.app.") != true
   }
 }

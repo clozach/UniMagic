@@ -14,7 +14,6 @@ struct CategorySettingsView: View {
             CategoryFilterField(query: $query)
             Divider()
             List {
-                if Bundle.main.bundleIdentifier == "com.clozach.unimagic" { PairedMacUpdateSettings() }
                 Section {
                     Text(model.canEditCategoryVisibility
                          ? "Choose categories for browsing. Symbol changes stay in this app; the keyboard keeps its own symbols and history."
@@ -48,7 +47,7 @@ struct CategorySettingsView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if Bundle.main.bundleIdentifier == "com.clozach.unimagic" { AppVersionCorner().background(.bar) }
                 }
-                .navigationTitle(Bundle.main.bundleIdentifier == "com.clozach.unimagic" ? "Settings" : "Categories").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle("Categories").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("category-settings-done") } }
         }
     }
@@ -87,7 +86,7 @@ private struct CategorySamplesView: View {
                 Group {
                     if samples.indices.contains(index) {
                         let glyph = samples[index].glyph
-                        Text(GlyphDisplay.label(glyph)).font(.system(size: 22))
+                        Text(GlyphDisplay.label(glyph)).font(Font(GlyphDisplay.font(for: glyph.symbol, size: 22)))
                             .lineLimit(1).minimumScaleFactor(0.2).accessibilityLabel(glyph.name)
                     } else { Color.clear.accessibilityHidden(true) }
                 }.frame(maxWidth: .infinity).frame(height: 30)

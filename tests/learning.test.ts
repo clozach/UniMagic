@@ -51,12 +51,12 @@ describe("learning — Emotif dual up-vote + Unimagic graduation", () => {
   test("provisional at score 0 still injects recall via learnedMatches", () => {
     const d = teach(emptyData(), "wibble", "2764");
     const m = learnedMatches(d, "wibble");
-    expect(m.get("2764")).toBe(0); // present (recall) even at score 0
+    expect(m.get("2764")).toBe(0);
   });
 
   test("prefix match contributes; unrelated query does not", () => {
     const d = upVote(upVote(emptyData(), "squiggle", "3030"), "squiggle", "3030");
-    expect(learnedBoost(d, "squig", "3030")).toBe(2); // prefix
+    expect(learnedBoost(d, "squig", "3030")).toBe(2);
     expect(learnedBoost(d, "zzz", "3030")).toBe(0);
   });
 

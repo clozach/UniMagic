@@ -16,11 +16,37 @@ for (symbol, id) in [("©", "00A9"), ("♥", "2665"), ("❤", "2764"), ("❤︎"
     expect(engine.search(query: symbol).first?.id == id, "pasted presentation variant \(symbol)")
 }
 expect(engine.search(query: "->").contains { $0.symbol == "→" }, "sign")
+for word in ["rune", "runes"] {
+    expect(engine.search(query: word).filter { $0.name.hasPrefix("RUNIC ") }.count == 89, "\(word) lists every rune")
+}
 expect(engine.search(query: "heart").first?.id == "2764", "canonical shortcode")
 expect(engine.search(query: "hea", limit: 3).contains { $0.id == "2764" }, "autosuggest favors heart completion over distant heavy-name matches")
 for query in ["x", "x-", "xr", "x-r"] {
     expect(engine.search(query: query).contains { $0.name.lowercased().contains("x-ray") }, "prefix normalization: \(query)")
 }
+let reds = engine.search(query: "red")
+expect(["2764", "1F534", "1F48B"].allSatisfy { id in reds.prefix(100).contains { $0.id == id } }, "a colour lists the glyphs drawn in it")
+expect(reds.count > 300 && !reds.contains { $0.id == "1F916" }, "the limit never hides a glyph of the colour")
+expect(!engine.search(query: "gray").contains { $0.id == "27A1" }, "another vendor's colour is gone")
+expect(engine.search(query: "grey").map(\.id) == engine.search(query: "gray").map(\.id), "both spellings")
+expect(engine.search(query: "black").contains { $0.id == "2605" }, "uncoloured glyphs named for a colour stay")
+expect(engine.search(query: "white red").prefix(40).allSatisfy { Set($0.colors ?? []).isSuperset(of: ["red", "white"]) }, "two colours together")
+expect(engine.search(query: "white heavy check mark").first?.id == "2705", "official names still work")
+expect(engine.glyph(id: "1F44D 1F3FF")?.colors == nil, "a skin tone claims no colour")
+let blacks = engine.search(query: "black")
+expect(["1F322", "1F3F2", "265F"].allSatisfy { id in blacks.contains { $0.id == id } }, "every glyph named for a colour is listed")
+let tones = ["1F44D 1F3FF", "1F44D 1F3FB", "1F44D 1F3FD", "1F44D"]
+let taughtTones = tones.map { LearnedAlias(term: "red", hexseq: $0, type: .learned, score: 1) }
+expect(engine.search(query: "red", learned: taughtTones).prefix(4).map(\.id) == tones, "tied taught glyphs keep the order they were taught")
+struct Drawn: Decodable { struct Row: Decodable { let hexseq: String; let order: Int; let colors: [String]? }; let records: [Row] }
+let drawn = try JSONDecoder().decode(Drawn.self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[3]))).records
+for color in ["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "gray"] {
+    func tier(_ colors: [String]) -> Int { colors.count == 1 ? 0 : colors[0] == color ? 1 : 2 }
+    let expected = drawn.filter { $0.colors?.contains(color) == true }.sorted { (tier($0.colors!), $0.order) < (tier($1.colors!), $1.order) }
+    expect(Array(engine.search(query: color).map(\.id).prefix(expected.count)) == expected.map(\.hexseq), "\(color) keeps the order the Mac shows")
+}
+let ownRed = LearningStore().pick(query: "red", hexseq: "1F680").pick(query: "red", hexseq: "1F680")
+expect(engine.search(query: "red", learned: ownRed.learned).first?.id == "1F680", "a taught colour word comes first")
 expect(engine.search(query: "é").contains { $0.symbol == "é" }, "accent paste retained")
 expect(engine.search(query: "\" OR *", limit: 7).count <= 7, "FTS escaped")
 let initial = LearningStore()

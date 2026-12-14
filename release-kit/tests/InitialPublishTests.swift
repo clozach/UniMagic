@@ -1,8 +1,6 @@
 import Foundation
 import Darwin
 
-/// Full first-publication flow: real local git commits/pushes, mocked GitHub and
-/// signing. No candidate/app/receipt is modified during any publication attempt.
 @main enum InitialPublishTests {
     static var checks = 0
     static var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INITIAL_ROOT"]!) }
@@ -16,6 +14,7 @@ import Darwin
     static func main() throws {
         setvbuf(stdout,nil,_IONBF,0)
         PublisherProduct.current.allowInitialRelease = true
+        PublisherProduct.current.updateSigningKey = nil
         let arguments=Array(CommandLine.arguments.dropFirst())
         if arguments.first=="identity" {print(try ContentIdentity.local(URL(fileURLWithPath:arguments[1])));return}
         if arguments.first=="gh" {try gh(Array(arguments.dropFirst()));return}
@@ -69,7 +68,40 @@ import Darwin
             check(try Data(contentsOf:candidate.manifest)==frozen,"\(scenario) immutable receipt unchanged")
             check(try digest(candidate.archive)==archive && Candidate.treeDigest(candidate.source)==sourceDigest,"\(scenario) immutable archive/source unchanged")
         }
+        let iconless=temp.appendingPathComponent("no-icon");try fm.createDirectory(at:iconless,withIntermediateDirectories:true);setenv("INITIAL_ROOT",iconless.path,1)
+        try flag("no-icon")
+        let plain=try makeSource()
+        var refusal=""
+        do {_ = try Candidate.prepare(root:plain,running:try ContentIdentity.local(plain))} catch {refusal="\(error)"}
+        check(refusal.contains("has no icon"),"a candidate built without an icon is refused: \(refusal)")
+        try iconChecks(temp)
+        rebuildChecks()
         print("Initial publisher tests passed: \(checks) assertions; GitHub/signing mocked, real git")
+    }
+    static func iconChecks(_ temp:URL)throws {
+        let app=temp.appendingPathComponent("Icon.app"),resources=app.appendingPathComponent("Contents/Resources")
+        try fm.createDirectory(at:resources,withIntermediateDirectories:true)
+        let icon=Data("icns".utf8)+Data([0,0,0,16])+Data("fixture!".utf8)
+        try icon.write(to:resources.appendingPathComponent("AppIcon.icns"))
+        check(Candidate.iconProblem(app,info:["CFBundleIconFile":"AppIcon.icns"])==nil,"an icon named with its extension is accepted (ClipEdge)")
+        check(Candidate.iconProblem(app,info:["CFBundleIconFile":"AppIcon"])==nil,"an icon named without its extension is accepted (UniMagic)")
+        check(Candidate.iconProblem(app,info:[:])?.contains("names none") == true,"an Info.plist that names no icon is refused")
+        check(Candidate.iconProblem(app,info:["CFBundleIconFile":""])?.contains("names none") == true,"an empty icon name is refused")
+        check(Candidate.iconProblem(app,info:["CFBundleIconFile":"../AppIcon"])?.contains("names none") == true,"an icon name with a path is refused")
+        check(Candidate.iconProblem(app,info:["CFBundleIconFile":"Missing"])?.contains("Missing.icns is missing") == true,"a named icon that is missing is refused")
+        try Data().write(to:resources.appendingPathComponent("Empty.icns"))
+        check(Candidate.iconProblem(app,info:["CFBundleIconFile":"Empty"]) != nil,"an empty icon file is refused")
+        try Data("PNG image bytes".utf8).write(to:resources.appendingPathComponent("Wrong.icns"))
+        check(Candidate.iconProblem(app,info:["CFBundleIconFile":"Wrong.icns"]) != nil,"a file that is not an icns icon is refused")
+    }
+    static func rebuildChecks() {
+        let product=PublisherProduct.current,prefix=product.infoPrefix
+        check(Rebuild.hidesPublisher([prefix+"PublisherEnabled":true],product:product)==nil,"a maintainer build with the publisher on and no public feed is installed")
+        check(Rebuild.hidesPublisher([prefix+"PublisherEnabled":true,prefix+"UpdateFeed":"https://example.invalid"],product:product)?.contains("public update feed") == true,
+              "a rebuild that also names the public feed is refused")
+        check(Rebuild.hidesPublisher([prefix+"UpdateFeed":"https://example.invalid"],product:product)?.contains("does not turn the publisher on") == true,
+              "a rebuild without the publisher key is refused")
+        check(Rebuild.hidesPublisher([:],product:product)?.contains("Nothing was installed") == true,"a rebuild with neither key is refused")
     }
     static func makeSource()throws->URL {
         let source=root.appendingPathComponent("source"),seed=root.appendingPathComponent("seed")
@@ -79,7 +111,7 @@ import Darwin
         try Command.run("/usr/bin/git",["clone","--bare","-q",seed.path,root.appendingPathComponent("public.git").path])
         try write("// original source\n",source.appendingPathComponent("App.swift"));try write("1.0.0\n",source.appendingPathComponent("VERSION"))
         try write("# Changes\n\n## Unreleased\n\nFirst reviewed release.\n",source.appendingPathComponent("CHANGES.md"));try write(".build/\n",source.appendingPathComponent(".gitignore"))
-        try write("icon",source.appendingPathComponent("Resources/AppIcon.icns"));try write("#!/bin/bash\ntrue\n",source.appendingPathComponent("tools/build.sh"))
+        try write("icns-fixture-icon",source.appendingPathComponent("Resources/AppIcon.icns"));try write("#!/bin/bash\ntrue\n",source.appendingPathComponent("tools/build.sh"))
         let test = """
         #!/bin/bash
         set -eu
@@ -95,10 +127,14 @@ import Darwin
         version=$(cat VERSION)
         fingerprint=$("$INITIAL_TEST_EXECUTABLE" identity "$PWD")
         app=".build/releases/ClipEdge-$version.app"
-        mkdir -p "$app/Contents/MacOS"
+        mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
         cat > "$app/Contents/Info.plist" <<PLIST
         <?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.codex.ClipEdge</string><key>CFBundleShortVersionString</key><string>$version</string><key>ClipEdgeContentFingerprint</key><string>$fingerprint</string><key>ClipEdgeUpdateFeed</key><string>https://api.github.com/repos/clozach/ClipEdge/releases/latest</string></dict></plist>
         PLIST
+        if [[ ! -f "$INITIAL_ROOT/no-icon" ]]; then
+          cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string AppIcon.icns' "$app/Contents/Info.plist"
+        fi
         echo "$fingerprint" > "$app/Contents/MacOS/ClipEdge"
         stage=$(mktemp -d);cp -R "$app" "$stage/ClipEdge.app"
         /usr/bin/ditto -c -k --norsrc --keepParent "$stage/ClipEdge.app" ".build/releases/ClipEdge-$version-macOS-universal.zip"
@@ -115,8 +151,6 @@ import Darwin
     static func emptyRetagAdvance() throws {
         let clone=root.appendingPathComponent("empty-contribution")
         try Command.run("/usr/bin/git",["clone","-q",root.appendingPathComponent("public.git").path,clone.path])
-        // Even a contributor copying our message and frozen tree must not be
-        // mistaken for the publisher's one commit directly after its baseline.
         try Command.run("/usr/bin/git",["commit","--allow-empty","-qm","ClipEdge 1.0.0"],at:clone)
         try Command.run("/usr/bin/git",["tag","-f","v1.0.0","HEAD"],at:clone)
         try Command.run("/usr/bin/git",["push","-q","origin","HEAD:main","+refs/tags/v1.0.0:refs/tags/v1.0.0"],at:clone)

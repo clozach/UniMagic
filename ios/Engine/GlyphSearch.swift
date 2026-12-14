@@ -1,15 +1,12 @@
 import Foundation
 import SQLite3
 
-/// Read-only SQLite queries keep the 39,626-record corpus outside keyboard memory.
-/// FTS5 BM25 differs from MiniSearch scoring and omits fuzzy recall; all exact
-/// signal weights and field boosts come from canonical TS generator metadata.
-/// Use from one serial executor; this class deliberately is not Sendable.
 public final class GlyphSearch {
     private var database: OpaquePointer?
     private let decoder = JSONDecoder()
     private var weights: [String: Double] = [:]
     private var boosts: [String: Double] = [:]
+    private var colorWords: [String: String] = [:]
     public private(set) var count: Int = 0
     public private(set) var curatedSets: [String] = []
     public private(set) var categories: [BrowseCategory] = []
@@ -31,17 +28,17 @@ public final class GlyphSearch {
             switch row[0] {
             case "weights": weights = (try? decoder.decode([String: Double].self, from: bytes)) ?? [:]
             case "fieldBoosts": boosts = (try? decoder.decode([String: Double].self, from: bytes)) ?? [:]
+            case "colorWords": colorWords = (try? decoder.decode([String: String].self, from: bytes)) ?? [:]
             case "count": count = Int(row[1]) ?? 0
             case "sets": curatedSets = (try? decoder.decode([String].self, from: bytes)) ?? []
             case "nativeBrowse": browseMetadata = try? decoder.decode(BrowseMetadata.self, from: bytes)
             default: break
             }
         }
-        // Refuse an incomplete/stale database at the boundary rather than
-        // presenting an apparently valid empty picker after a schema error.
         let requiredSchema = [
             "SELECT id,symbol,name,setname,firstcp,canonical,ord,payload FROM glyphs LIMIT 0",
             "SELECT sign,id FROM signs LIMIT 0",
+            "SELECT color,id,place,total FROM colors LIMIT 0",
             "SELECT id,name,tags,entities,category FROM words LIMIT 0",
             "SELECT position,category,title,symbol,definition FROM browse_categories LIMIT 0",
             "SELECT category,position,occurrence_id,glyph_id,symbol,name FROM browse_entries LIMIT 0",
@@ -64,7 +61,7 @@ public final class GlyphSearch {
         guard let metadata = browseMetadata, metadata.schemaVersion == 2,
               count == metadata.canonical + metadata.supplements,
               categories.count == metadata.collections + metadata.blocks + 2,
-              weights["canonical"] != nil else {
+              weights["canonical"] != nil, !colorWords.isEmpty else {
             throw NSError(domain: "UnimagicCorpus", code: 2, userInfo: [NSLocalizedDescriptionKey: "Invalid corpus/catalogue metadata"])
         }
         catalogueRevision = metadata.revision
@@ -73,7 +70,6 @@ public final class GlyphSearch {
 
     public func glyph(id: String) -> Glyph? {
         if let row = rows("SELECT payload FROM glyphs WHERE id=?", [id]).first { return decode(row[0]) }
-        // The corpus folds skin tones into their base; a learned toned id is rebuilt from it.
         guard let (base, tone) = skinToneBase(of: id) else { return nil }
         return rows("SELECT payload FROM glyphs WHERE id=?", [base]).first.flatMap { decode($0[0]) }?.toned(tone)
     }
@@ -102,6 +98,7 @@ public final class GlyphSearch {
         let raw = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.lowercased()
         guard !normalized.isEmpty, limit > 0 else { return [] }
+        if let asked = colorQuery(normalized) { return colorSearch(normalized, asked: asked, learned: learned) }
         var scores: [String: Double] = [:]
         func add(_ ids: [[String]], _ score: Double) {
             for row in ids { scores[row[0], default: 0] += score }
@@ -121,39 +118,79 @@ public final class GlyphSearch {
         add(rows("SELECT id FROM glyphs WHERE canonical=?", [normalizedSearchText(normalized)]), weights["canonical", default: 500])
         let completion = normalizedSearchText(normalized)
         if (2...64).contains(completion.count) {
-            // An unfinished short name should suggest its close completion:
-            // “hea” → heart, ahead of long names that merely start with heavy.
             let sql = "SELECT id,length(canonical)-length(?) FROM glyphs WHERE substr(canonical,1,length(?))=? ORDER BY length(canonical),ord LIMIT 100"
             for row in rows(sql, [completion, completion, completion]) {
                 let remaining = max(0, Double(row[1]) ?? 0)
                 scores[row[0], default: 0] += weights["canonical", default: 500] * 0.5 / (remaining + 1)
             }
         }
-        let tokens = searchWords(normalized)
-        if !tokens.isEmpty {
-            let match = tokens.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"*" }.joined(separator: " AND ")
-            let fieldWeights = ["name", "tags", "entities", "category"].map { String(boosts[$0, default: 1]) }.joined(separator: ",")
-            // Keep candidate allocation bounded even for a single-letter query.
-            let prior = weights["curation", default: 50]
-            let sql = "SELECT words.id,bm25(words,0,\(fieldWeights)) FROM words JOIN glyphs ON glyphs.id=words.id WHERE words MATCH ? ORDER BY (-bm25(words,0,\(fieldWeights)) + \(prior) * (1.0 - CAST(glyphs.ord AS REAL) / \(max(count, 1)))) DESC,glyphs.ord LIMIT 500"
-            for row in rows(sql, [match]) {
-                scores[row[0], default: 0] += max(0, -(Double(row[1]) ?? 0)) * weights["text", default: 1]
-            }
+        for row in wordMatches(normalized) {
+            scores[row[0], default: 0] += max(0, -(Double(row[1]) ?? 0)) * weights["text", default: 1]
         }
-        let aliasQuery = normalizedSearchText(normalized)
-        var aliasScores: [String: Int] = [:]
-        for alias in learned where normalizedSearchText(alias.term).hasPrefix(aliasQuery) {
-            aliasScores[alias.hexseq, default: 0] += alias.score
+        var taughtAt: [String: Int] = [:]
+        for (place, taught) in aliasScores(normalized, learned).enumerated() {
+            scores[taught.id, default: 0] += weights["learned", default: 40] * Double(taught.score + 1)
+            taughtAt[taught.id] = place
         }
-        for (id, score) in aliasScores { scores[id, default: 0] += weights["learned", default: 40] * Double(score + 1) }
         var ranked: [(String, Double, Int)] = []
         for (id, score) in scores {
             let rowID = rows("SELECT 1 FROM glyphs WHERE id=?", [id]).isEmpty ? (skinToneBase(of: id)?.base ?? id) : id
             guard let row = rows("SELECT ord FROM glyphs WHERE id=?", [rowID]).first, let order = Int(row[0]) else { continue }
             ranked.append((id, score + weights["curation", default: 50] * (1 - Double(order) / Double(max(count, 1))), order))
         }
-        ranked.sort { $0.1 == $1.1 ? $0.2 < $1.2 : $0.1 > $1.1 }
+        // Skin tones share their base's place in the corpus, so the order they were taught in settles a tie.
+        ranked.sort { ($1.1, $0.2, taughtAt[$0.0, default: .max], $0.0) < ($0.1, $1.2, taughtAt[$1.0, default: .max], $1.0) }
         return ranked.prefix(min(limit, 500)).compactMap { glyph(id: $0.0) }
+    }
+
+    /// The colours a search asks for when it is made of colour words alone.
+    private func colorQuery(_ query: String) -> [String]? {
+        let words = searchWords(query), colors = words.compactMap { colorWords[$0] }
+        guard !words.isEmpty, colors.count == words.count else { return nil }
+        var seen: Set<String> = []
+        return colors.filter { seen.insert($0).inserted }
+    }
+
+    /// The same list, in the same order, as `colorSearch` in core/search.ts.
+    private func colorSearch(_ query: String, asked: [String], learned: [LearnedAlias]) -> [Glyph] {
+        var output: [Glyph] = [], seen: Set<String> = []
+        func add(_ glyph: Glyph?) { if let glyph, seen.insert(glyph.id).inserted { output.append(glyph) } }
+        let taught = aliasScores(query, learned).enumerated().map { (id: $1.id, score: $1.score, order: order(of: $1.id), place: $0) }
+        for item in taught.sorted(by: { ($1.score, $0.order, $0.place) < ($0.score, $1.order, $1.place) }) { add(glyph(id: item.id)) }
+        let marks = asked.map { _ in "?" }.joined(separator: ",")
+        // Grouped on ids alone: carrying every payload through the sort spilled to a temporary file, up to 300 ms for three colours.
+        let tiers = "SELECT id,CASE WHEN max(total)=\(asked.count) THEN 0 WHEN min(place)=0 THEN 1 ELSE 2 END AS tier FROM colors WHERE color IN (\(marks)) GROUP BY id HAVING count(*)=\(asked.count)"
+        let drawn = "SELECT g.payload FROM (\(tiers)) c JOIN glyphs g ON g.id=c.id ORDER BY c.tier,g.ord"
+        for row in rows(drawn, asked) { add(decode(row[0])) }
+        let named = asked.map { color in "(" + colorWords.filter { $0.value == color }.keys.sorted().joined(separator: " OR ") + ")" }.joined(separator: " AND ")
+        for row in rows("SELECT g.payload FROM words JOIN glyphs g ON g.id=words.id WHERE words MATCH ? ORDER BY g.ord", ["name : (" + named + ")"]) { add(decode(row[0])) }
+        return output
+    }
+
+    private func order(of id: String) -> Int {
+        rows("SELECT ord FROM glyphs WHERE id=?", [id]).first.flatMap { Int($0[0]) }
+            ?? skinToneBase(of: id).map { order(of: $0.base) } ?? .max
+    }
+
+    /// Taught glyphs in the order they were taught, with their scores added up.
+    private func aliasScores(_ query: String, _ learned: [LearnedAlias]) -> [(id: String, score: Int)] {
+        let wanted = normalizedSearchText(query)
+        var taught: [(id: String, score: Int)] = [], place: [String: Int] = [:]
+        for alias in learned where normalizedSearchText(alias.term).hasPrefix(wanted) {
+            if let index = place[alias.hexseq] { taught[index].score += alias.score }
+            else { place[alias.hexseq] = taught.count; taught.append((alias.hexseq, alias.score)) }
+        }
+        return taught
+    }
+
+    /// Up to 500 rows of id and BM25 rank, best first.
+    private func wordMatches(_ query: String) -> [[String]] {
+        let tokens = searchWords(query)
+        guard !tokens.isEmpty else { return [] }
+        let match = tokens.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"*" }.joined(separator: " AND ")
+        let fieldWeights = ["name", "tags", "entities", "category"].map { String(boosts[$0, default: 1]) }.joined(separator: ",")
+        let prior = weights["curation", default: 50]
+        return rows("SELECT words.id,bm25(words,0,\(fieldWeights)) FROM words JOIN glyphs ON glyphs.id=words.id WHERE words MATCH ? ORDER BY (-bm25(words,0,\(fieldWeights)) + \(prior) * (1.0 - CAST(glyphs.ord AS REAL) / \(max(count, 1)))) DESC,glyphs.ord LIMIT 500", [match])
     }
 
     private func codepointMatches(_ query: String) -> [[String]] {
@@ -164,8 +201,6 @@ public final class GlyphSearch {
             return rows("SELECT id FROM glyphs WHERE firstcp=? ORDER BY length(id),ord LIMIT 500", [String(number, radix: 16).uppercased()])
         }
         let hex = lookup(UInt32(digits, radix: 16))
-        // Explicit prefixes declare hexadecimal intent; decimal fallback belongs
-        // only to an ambiguous bare all-digit query.
         if !hex.isEmpty || query.hasPrefix("u+") || query.hasPrefix("0x") { return hex }
         guard query.allSatisfy({ $0.isASCII && $0.isNumber }) else { return [] }
         return lookup(UInt32(digits, radix: 10))

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Icon-only navigation uses enabled stable IDs; selection never recenters an
-/// already visible button underneath the user's finger.
 struct CategoryStrip: View {
     @ObservedObject var model: PickerModel
     var onSelection: () -> Void = {}
@@ -16,7 +14,7 @@ struct CategoryStrip: View {
                                 CategoryExemplarView(exemplar: category.exemplar, size: 25, width: 44)
                                     .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
-                                    .background(model.query.isEmpty && model.selectedCategoryID == category.id ? Color.primary.opacity(0.10) : Color(uiColor: .systemBackground), in: Circle())
+                                    .background(model.query.isEmpty && model.selectedCategoryID == category.id ? Color.earthAccent.opacity(0.14) : Color.earthPaper, in: Circle())
                             }
                             .buttonStyle(.plain).id(category.id)
                             .accessibilityLabel(category.title).accessibilityIdentifier("category-" + category.id)

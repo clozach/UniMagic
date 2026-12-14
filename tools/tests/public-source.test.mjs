@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, symlinkSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, symlinkSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { auditSource } from '../source-audit.mjs';
@@ -33,14 +33,19 @@ test('export contains required source inputs, not personal history or a copied i
   f.put('ios/Resources/UniCharCategories.ttf', 'font');
   f.put('macos/build/UniMagic.app/private.txt');
   f.put('node_modules/private.txt');
+  f.put('tools/private/build.sh', 'maintainer only\n');
+  f.put('docs/showcase/showcase.mp4', 'film');
+  f.put('docs/showcase/build/showcase-master.mp4', 'master');
   const out = join(f.base, 'export');
   const result = exportSource(f.root, out);
   assert.ok(result.files > sourceFiles.length);
   assert.ok(existsSync(join(out, 'seeds/emotif-builtins.json')));
   assert.ok(existsSync(join(out, 'reference/unichar-inventory.json')));
-  for (const path of ['seeds/recents-screenshot-seed.json', 'ios/Resources/RecentsSeed.json', 'ios/Resources/UniCharCategories.ttf', 'macos/build', 'node_modules']) {
+  for (const path of ['seeds/recents-screenshot-seed.json', 'ios/Resources/RecentsSeed.json', 'ios/Resources/UniCharCategories.ttf', 'macos/build', 'node_modules', 'docs/showcase/build', 'tools/private']) {
     assert.equal(existsSync(join(out, path)), false, path);
   }
+  assert.ok(existsSync(join(out, 'docs/showcase/showcase.mp4')));
+  assert.ok(readFileSync(join(out, '.gitignore'), 'utf8').split('\n').includes('docs/showcase/build/'));
 });
 
 test('secrets and personal absolute paths reject a public snapshot', t => {

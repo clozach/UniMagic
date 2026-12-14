@@ -1,6 +1,5 @@
 import Foundation
 
-/// What the updater remembers between launches, in one small file beside the clipboard history.
 struct UpdateState: Codable, Equatable {
     var preference = UpdatePreference.unasked
     var lastCheck: UpdateCheck?
@@ -21,8 +20,6 @@ struct UpdateState: Codable, Equatable {
     }
 }
 
-/// Checks for a newer release, downloads and verifies it, and installs it at a quiet moment.
-/// Everything that touches the network, the disk or the running app arrives through `Environment`.
 @MainActor
 final class UpdateController {
     struct Environment {
@@ -33,10 +30,8 @@ final class UpdateController {
         var now: () -> Date = Date.init
         var fetchRelease: (URL) async throws -> UpdateRelease
         var fetchApp: (UpdateRelease, URL) async throws -> URL
-        /// Throws unless the copy is signed by the signer of the running app.
         var verify: (URL) throws -> Void
         var installedVersion: (URL) -> AppVersion?
-        /// Swaps the copy in and returns the receipt that undoes it.
         var install: (URL, URL) throws -> URL
         var goBack: (URL) throws -> Void
         var canGoBack: (URL) -> Bool
@@ -83,7 +78,6 @@ final class UpdateController {
         phase = .resting(state.lastCheck)
     }
 
-    /// Called once at launch. Asks the standing question if it has never been answered.
     func start(repeating: Bool = true) {
         try? FileManager.default.removeItem(at: stagingFolder)
         if let record = state.lastUpdate, AppVersion(record.to) != environment.runningVersion { state.lastUpdate = nil }
@@ -102,7 +96,6 @@ final class UpdateController {
         state.preference = preference
     }
 
-    /// One beat of the schedule: install a waiting update when things are quiet, or check when one is due.
     func tick() {
         guard case .available = environment.availability, state.preference == .automatic else { return }
         switch phase {
@@ -115,7 +108,6 @@ final class UpdateController {
         }
     }
 
-    /// Looks for a newer release and, if there is one, downloads and verifies it. Installs nothing.
     @discardableResult
     func check() async -> UpdatePhase {
         guard case .available(let feed) = environment.availability, case .resting = phase else { return phase }
@@ -140,13 +132,11 @@ final class UpdateController {
         return phase
     }
 
-    /// Installs the waiting update now, whether or not things are quiet. Returns why it could not.
     func installNow() -> UpdateFailure? {
         guard case .ready(let staged) = phase else { return nil }
         return install(staged)
     }
 
-    /// Brings back the copy the last update replaced and turns automatic updates off.
     func goBack() -> UpdateFailure? {
         guard availability != .blocked(.maintainerCopy) else { return .cannotGoBack("this copy cannot replace itself") }
         guard let record = state.lastUpdate else { return .cannotGoBack("no earlier copy is recorded") }

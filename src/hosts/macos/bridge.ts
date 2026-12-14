@@ -1,12 +1,11 @@
-/** Persistent JSON-lines adapter: the native host uses the exact desktop engine. */
 import artwork from "../../../ios/Resources/CategoryArtwork.json";
 import { createInterface } from "node:readline";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { loadIndex } from "../tinycast/corpus";
-import { tileText } from "../tinycast/browse";
-import { readShared, mutateShared } from "../tinycast/shared-store";
-import { ensureMacLibrary } from "../tinycast/shared-mac-store";
+import { loadIndex } from "../picker/corpus";
+import { tileText } from "../picker/browse";
+import { readShared, mutateShared } from "../picker/shared-store";
+import { ensureMacLibrary } from "../picker/shared-mac-store";
 import { DesktopBrowse, historyRecord, viewKey, type DesktopRecord, categoryDisplayTitle, historyDescription } from "../shared/desktop-browse";
 import { personalizationFileProvider } from "../shared/personalization-file";
 import { emptyData, search, frequentlyUsed, recordUsage, upVote, teach, unlearn, aliasesFor } from "../../core";

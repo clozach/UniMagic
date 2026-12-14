@@ -11,9 +11,8 @@ test:
     pnpm test
     pnpm run typecheck
 
-# The native Mac build bundles the pinned Node runtime and optional command.
+# The native Mac build bundles the pinned Node runtime and the picker command.
 build:
-    pnpm run build:tinycast
     node macos/build.mjs
 
 ios-build:
@@ -26,8 +25,8 @@ ios-payload out:
 open: build
     open "{{src}}/macos/build/UniMagic.app"
 
-tinycast-build:
-    pnpm run build:tinycast
+picker-build:
+    pnpm run build:picker
 
 # Refetch pinned inputs, verify coverage, and prove the bridge is reproducible.
 annual-regen:

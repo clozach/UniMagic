@@ -14,17 +14,14 @@ import type { CuratedSet } from "../../core/schema.js";
 
 const require = createRequire(import.meta.url);
 
-/** Seeds live one level up from the generator's cwd (projects/unimagic/seeds). */
 const localSeeds = resolve(process.cwd(), "seeds");
 const SEEDS_DIR = existsSync(localSeeds) ? localSeeds : resolve(process.cwd(), "..", "seeds");
 
 export interface TagDelta {
-  /** normalized hexseq → raw tag tokens (words + signs, unpartitioned) */
   rows: Map<string, string[]>;
 }
 
 export interface SetRows {
-  /** normalized hexseq → curated set name */
   rows: Map<string, CuratedSet>;
 }
 

@@ -1,8 +1,6 @@
 import {existsSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 
-// Frozen releases before build 10 have only the service. Never add an extension
-// during renewal, drop a shipped extension, or silently leave a sibling unsigned.
 export const SIGNING_TARGETS = [
  {key:'service',suffix:'.service',path:'PlugIns/AgentAlertsService.appex'},
  {key:'keyboard',suffix:'.keyboard',path:'PlugIns/UnimagicKeyboard.appex'},

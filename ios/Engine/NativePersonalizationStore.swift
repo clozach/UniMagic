@@ -1,8 +1,6 @@
 import Foundation
 import SQLite3
 
-/// Separate from learning-v1.json. SQLite serializes cross-process mutations;
-/// every transaction re-reads current state before applying the requested delta.
 public final class NativePersonalizationStore: @unchecked Sendable {
     public let location: NativePersonalizationLocation
     public let databaseURL: URL

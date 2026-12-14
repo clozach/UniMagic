@@ -7,7 +7,6 @@ struct Category: Codable, Identifiable {
   let icon: String?
   let systemIcon: String?
 }
-/// One serial pipe preserves request ordering and isolates the desktop runtime from UI work.
 final class DesktopBridge: @unchecked Sendable {
   private static let activityLock = NSLock()
   private static var requests = 0

@@ -1,7 +1,5 @@
 import Foundation
 
-/// Writes bounded chunks directly to disk; never asks URLSession to accumulate an
-/// untrusted response or finish a potentially unbounded download before checking.
 final class BoundedDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let limit: Int
     private let output: FileHandle

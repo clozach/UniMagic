@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,copyFileSync,readdirSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync,copyFileSync,readdirSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
 import {UNIMAGIC_PRODUCT} from './products.mjs';
 import {parseUpdateConsent,requireUpdateAuthority} from './update-consent.mjs';
-import {deliverPublishedProduct} from './product-delivery.mjs';
+import {adoptProduct,deliverPublishedProduct,installProduct,renewProduct,resumeProductAuth} from './product-delivery.mjs';
+import {productMaintenanceStatus} from './product-maintenance.mjs';
+import {readMaintenance,saveMaintenance} from './state.mjs';
+import {treeHash} from './artifact.mjs';
 import {installAndVerify} from './device.mjs';
 import {exportMigration,inspectMigration,importMigration} from './migration.mjs';
 const temp=()=>mkdtempSync(join(tmpdir(),'unimagic-delivery-test-'));
@@ -31,7 +36,11 @@ test('off consent never authenticates, signs or installs a candidate',async()=>{
 test('consent is re-read at the install boundary and changed/off choices stop installation',async()=>{
  const home=temp();let reads=0,installed=0;
  const io={lock,readConsent:async()=>({kind:'read',policy:policy(++reads===1)}),payload:async()=>({manifest:{build:'2',version:'1.0.0'},app:'unsigned'}),installedApp:async()=>({bundleIdentifier:'com.clozach.amaanah.alerts',bundleVersion:'1',version:'1.0.0'}),sign:async()=>({app:'signed'}),capture:async()=>({app:'frozen',build:'2',version:'1.0.0'}),install:async(a,b,c,options)=>{await options.beforeInstall();installed++;return {};}};
+ const initial={kind:'healthy',release:{hash:'verified'},receipt:'retained'};
+ saveMaintenance(initial,home);
+ const state=join(home,'state.json'),before=readFileSync(state);
  await assert.rejects(deliverPublishedProduct({...UNIMAGIC_PRODUCT,home},{},io),/off/);assert.equal(reads,2);assert.equal(installed,0);
+ assert.deepEqual(readFileSync(state),before);
 });
 
 test('bootstrap requires explicit flag; performs installed version readback without pretending to preserve nonexistent files',async()=>{
@@ -85,4 +94,202 @@ test('migration detects only exact source app/keyboard paths, including keyboard
  const destinationKeyboard={executable:'file:///private/var/containers/Bundle/Application/ID/Unimagic.app/PlugIns/UnimagicKeyboard.appex/UnimagicKeyboard'};
  assert.deepEqual(migrationProcesses([sourceKeyboard,destinationKeyboard,{executable:'/Other.app/UnimagicKeyboard'}],'source'),[sourceKeyboard]);
  assert.deepEqual(migrationProcesses([sourceKeyboard,destinationKeyboard],'destination'),[destinationKeyboard]);
+});
+
+function renewalFixture(t,{expiresIn=-1000}={}){
+ const home=temp(),product={...UNIMAGIC_PRODUCT,home,lockPath:join(home,'renew.lock')};
+ t.after(()=>rmSync(home,{recursive:true,force:true}));
+ let now=Date.now();
+ const makeRelease=(name,expiresAt)=>{
+  const app=join(home,name);
+  mkdirSync(app);writeFileSync(join(app,'payload'),name);
+  return {bundle:product.bundle,version:'1.0.2',build:'2',app,hash:treeHash(app),expiresAt,installedURL:'old-url'};
+ };
+ const release=makeRelease('frozen',now+expiresIn),renewed=makeRelease('renewed',now+7*86400000);
+ const initial={kind:'healthy',release,receipt:'verified-earlier',verification:{savedFiles:5},summary:'Installed and verified.'};
+ saveMaintenance(initial,home);
+ const calls=[];
+ const io={
+  lock,now:()=>now,
+  installedApp:async()=>{calls.push('identify');return {bundleIdentifier:product.bundle,bundleVersion:release.build,version:release.version,url:'old-url'};},
+  renewSigning:async()=>{calls.push('sign');return {app:renewed.app};},
+  capture:async()=>{calls.push('capture');return {...renewed};},
+  install:async(app,preserved,_,options)=>{
+   assert.equal(app,renewed.app);assert.deepEqual(preserved,release);
+   await options.beforeInstall();calls.push('install');
+   return {savedFiles:5,installedURL:'new-url',verifiedAt:now};
+  },
+ };
+ return {product,release,renewed,initial,calls,io,now:()=>now,advance:ms=>now+=ms,
+  run:(options={})=>renewProduct(product,{io,...options}),state:()=>readMaintenance(home)};
+}
+
+test('expired legacy status is current and read-only; healthy renew needs no device or account',async t=>{
+ const expired=renewalFixture(t);
+ const status=productMaintenanceStatus(expired.product,expired.now());
+ assert.equal(status.kind,'expired');assert.equal(status.expiryStatus,'expired');
+ assert.equal(status.release.expiresAt,expired.release.expiresAt);
+ assert.equal(expired.state().kind,'healthy');
+ const healthy=renewalFixture(t,{expiresIn:3*86400000});
+ assert.deepEqual(await healthy.run(),{kind:'healthy',expiresAt:healthy.release.expiresAt});
+ assert.deepEqual(healthy.calls,[]);
+});
+
+test('Apple authentication hold persists the previous verified release and stops even forced retries',async t=>{
+ const f=renewalFixture(t);
+ f.io.renewSigning=async()=>{f.calls.push('sign');throw Object.assign(Error('xcodebuild failed'),{stderr:'No Accounts for development team'});};
+ const first=await f.run();
+ assert.equal(first.kind,'needs_auth');assert.equal(first.expiryStatus,'expired');
+ assert.match(first.error,/Xcode.*resume-auth/);
+ assert.deepEqual(f.state().release,f.release);assert.equal(f.state().receipt,f.initial.receipt);
+ assert.equal(f.state().verification.savedFiles,5);assert.equal(f.state().error,'xcodebuild failed');
+ f.advance(7*86400000);
+ for(const force of [false,true])assert.equal((await f.run({force})).kind,'needs_auth');
+ assert.deepEqual(f.calls,['identify','sign']);
+ assert.equal(productMaintenanceStatus(f.product,f.now()).kind,'needs_auth');
+ const config=join(f.product.home,'config.json');writeFileSync(config,JSON.stringify(f.product));
+ const script=fileURLToPath(new URL('./product-cli.mjs',import.meta.url));
+ const cli=spawnSync(process.execPath,[script,'renew','--force','--config',config],{
+  encoding:'utf8',env:{...process.env,HOME:f.product.home},
+ });
+ assert.equal(cli.status,1);assert.equal(cli.stdout,'');
+ assert.match(JSON.parse(cli.stderr).error,/resume-auth/);
+});
+
+test('explicit auth resumption leaves expiry honest and the next verified renewal clears failure',async t=>{
+ const f=renewalFixture(t);
+ saveMaintenance({...f.initial,kind:'needs_auth',error:'No Accounts'},f.product.home);
+ assert.deepEqual(await resumeProductAuth(f.product,f.io),{kind:'resumed',resumed:true});
+ assert.equal(productMaintenanceStatus(f.product,f.now()).expiryStatus,'expired');
+ assert.deepEqual(f.calls,[]);
+ const result=await f.run();
+ assert.equal(result.kind,'renewed');assert.equal(result.release.hash,f.renewed.hash);
+ assert.equal(result.verification.savedFiles,5);assert.equal(result.release.installedURL,'new-url');
+ assert.equal(JSON.parse(readFileSync(result.receipt,'utf8')).previousHash,f.release.hash);
+ assert.equal(productMaintenanceStatus(f.product,f.now()).kind,'healthy');assert.equal(f.state().error,undefined);
+ assert.deepEqual(f.calls,['identify','sign','capture','install']);
+});
+
+test('a transient failure retries after backoff and never replaces last verified release on failure',async t=>{
+ const f=renewalFixture(t),identify=f.io.installedApp;
+ f.io.installedApp=async()=>{throw Error('iPhone unreachable');};
+ const failed=await f.run();
+ assert.equal(failed.kind,'failed');assert.equal(failed.expiryStatus,'expired');assert.deepEqual(f.state().release,f.release);
+ f.io.installedApp=identify;
+ assert.equal((await f.run()).kind,'backoff');assert.deepEqual(f.calls,[]);
+ f.advance(failed.retryAt-f.now());
+ assert.equal((await f.run()).kind,'renewed');
+});
+
+test('unverified install readback holds the release for review and prevents repeated install',async t=>{
+ const f=renewalFixture(t);
+ f.io.install=async(app,release,attempt,options)=>{
+  await options.beforeInstall();
+  assert.equal(f.state().kind,'installing');
+  f.calls.push('install');
+  throw Error('Installed app readback differs');
+ };
+ assert.equal((await f.run()).kind,'needs_review');
+ assert.deepEqual(f.state().release,f.release);
+ assert.equal((await f.run({force:true})).kind,'needs_review');
+ assert.deepEqual(f.calls,['identify','sign','capture','install']);
+ await assert.rejects(resumeProductAuth(f.product,f.io),/No authentication hold/);
+});
+
+test('an installation interrupted before the final receipt cannot trigger another install',async t=>{
+ const f=renewalFixture(t);
+ saveMaintenance({...f.initial,kind:'installing'},f.product.home);
+ assert.equal((await f.run({force:true})).kind,'needs_review');
+ assert.deepEqual(f.calls,[]);
+});
+
+test('renewal rejects mismatched capture identity or expiry before installation',async t=>{
+ for(const [changes,message]of [[{build:'3'},/identity/],[{expiresAt:0},/extend/]]){
+  const f=renewalFixture(t);f.io.capture=async()=>({...f.renewed,...changes});
+  assert.match((await f.run()).error,message);
+  assert.deepEqual(f.calls,['identify','sign']);
+  assert.deepEqual(f.state().release,f.release);
+ }
+});
+
+test('direct published delivery and operator install preserve an unresolved installation hold',async t=>{
+ for(const kind of ['needs_review','installing']){
+  const f=renewalFixture(t);
+  saveMaintenance({...f.initial,kind},f.product.home);
+  const state=f.state(),io={...f.io,
+   readConsent:async()=>{f.calls.push('read consent');return {kind:'read',policy:policy(true)};},
+   payload:async()=>{f.calls.push('download');return {app:'unsigned'};},
+   sign:async()=>f.calls.push('sign'),
+  };
+  await assert.rejects(deliverPublishedProduct(f.product,{},io),/Review the retained/);
+  await assert.rejects(installProduct(f.product,'app',{operator:true,io}),/Review the retained/);
+  assert.deepEqual(f.calls,[]);
+  assert.deepEqual(f.state(),state);
+ }
+});
+
+function adoptFixture(t,{after}={}){
+ const f=renewalFixture(t,{expiresIn:7*86400000});
+ const heldAttempt=join(f.product.home,'attempts','held'),before=join(heldAttempt,'install','saved-before');
+ mkdirSync(join(before,'support'),{recursive:true});writeFileSync(join(before,'support','learning-v1.json'),'{"a":1}');
+ const candidate={...f.renewed,version:'1.0.3',build:'3',installedURL:undefined};
+ saveMaintenance({...f.initial,kind:'needs_review',attempt:heldAttempt,error:'install reply lost'},f.product.home);
+ const io={...f.io,
+  capture:async()=>{f.calls.push('capture');return {...candidate};},
+  installedApp:async()=>{f.calls.push('identify');return {bundleIdentifier:f.product.bundle,bundleVersion:'3',version:'1.0.3',url:'new-url'};},
+  reviewSnapshot:async base=>{
+   f.calls.push('snapshot');const folder=join(base,'saved-after-review');
+   mkdirSync(join(folder,'support'),{recursive:true});writeFileSync(join(folder,'support','learning-v1.json'),after??'{"a":1}');
+   return {folder,hashes:{'support/learning-v1.json':treeHash(join(folder,'support'))===treeHash(join(before,'support'))?'same':'changed'},source:'fresh'};
+  },
+  savedHashes:()=>({'support/learning-v1.json':'same'}),
+ };
+ return {...f,io,candidate,heldAttempt};
+}
+
+test('adopt registers a held installation only after identity and saved-data checks',async t=>{
+ const f=adoptFixture(t);
+ const result=await adoptProduct(f.product,'signed',{io:f.io});
+ assert.deepEqual(f.calls,['capture','identify','snapshot']);
+ assert.equal(f.state().kind,'healthy');
+ assert.equal(f.state().release.build,'3');assert.equal(f.state().release.installedURL,'new-url');
+ assert.equal(result.verification.adopted,true);assert.equal(result.verification.heldAttempt,f.heldAttempt);
+ assert.equal(result.verification.savedFiles,1);
+ assert.equal((await renewProduct(f.product,{io:f.io})).kind,'healthy');
+});
+
+test('adopt refuses a healthy state, an older or unmatched release and changed saved data',async t=>{
+ const healthy=renewalFixture(t);
+ await assert.rejects(adoptProduct(healthy.product,'signed',{io:healthy.io}),/only to an installation held/);
+ const older=adoptFixture(t);older.io.capture=async()=>({...older.candidate,version:'1.0.2',build:'2'});
+ await assert.rejects(adoptProduct(older.product,'signed',{io:older.io}),/newer signed release/);
+ const other=adoptFixture(t);other.io.installedApp=async()=>({bundleIdentifier:other.product.bundle,bundleVersion:'2',version:'1.0.2',url:'old-url'});
+ await assert.rejects(adoptProduct(other.product,'signed',{io:other.io}),/Installed identity differs/);
+ const changed=adoptFixture(t,{after:'{"a":2}'});
+ await assert.rejects(adoptProduct(changed.product,'signed',{io:changed.io}),/Saved data changed/);
+ for(const f of [older,other,changed])assert.equal(f.state().kind,'needs_review');
+});
+
+test('direct delivery and operator install save a preservation hold when OS readback fails',async t=>{
+ for(const install of [
+  (product,io)=>deliverPublishedProduct(product,{},io),
+  (product,io)=>installProduct(product,'signed',{operator:true,io}),
+ ]){
+  const f=renewalFixture(t);
+  const io={...f.io,
+   readConsent:async()=>({kind:'read',policy:policy(true)}),
+   payload:async()=>({manifest:{version:'1.0.3',build:'3'},app:'unsigned'}),
+   sign:async()=>({app:'signed'}),
+   install:async(_app,_release,_attempt,options)=>{
+    await options.beforeInstall();
+    assert.equal(f.state().kind,'installing');
+    throw Error('Installed app readback differs');
+   },
+  };
+  await assert.rejects(install(f.product,io),/readback differs/);
+  const saved=f.state();
+  assert.equal(saved.kind,'needs_review');assert.deepEqual(saved.release,f.release);
+  assert.equal(saved.receipt,f.initial.receipt);assert.equal(saved.verification.savedFiles,5);
+  await assert.rejects(install(f.product,io),/Review the retained/);
+ }
 });

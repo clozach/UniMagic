@@ -14,7 +14,7 @@ struct PickerEnvironment {
 
 @MainActor final class PickerModel: ObservableObject {
     enum Library { case starting, ready, failed(String) }
-    enum Search { case idle, loading([Glyph]), ready([Glyph]) }
+    enum Search { case idle, loading, ready([Glyph]) }
     enum Presentation { case none, help, settings, detail(PickerGlyphItem) }
     struct State {
         var library: Library = .starting
@@ -45,7 +45,14 @@ struct PickerEnvironment {
     let storageURL: URL
     var persistenceError: String?
     var searchGeneration = 0
+    var lastSearchFocusToken: Int?
     var pageGenerations: [String: Int] = [:]
+    let collectionFile: CollectionFile?
+    var collectionRevision: UUID?
+    var storedCollections: [GlyphCollection] = []
+    var collectionsBySection: [String: GlyphCollection] = [:]
+    var categoryEdits = CategoryEditHistory()
+    var learningEditIndex = 0
     var visibleCategoryIDs: Set<String> = []
     var sectionTouches: [String: Int] = [:]
     var touchClock = 0
@@ -58,13 +65,18 @@ struct PickerEnvironment {
     var pickRevision = 0
     var utilityRevisions: [String: Int] = [:]
     var missingGlyphs: Set<String> = []
-    var anchors: [String: String] = [:]
-    struct ReturnLocation { let query: String; let categoryID: String; let anchor: BrowseOccurrence?; let context: BrowseContextTarget?; let searchGlyphID: String? }
+    struct VisibleOccurrence {
+        let id: String
+        let rowOffset: CGFloat?
+    }
+    var anchors: [String: VisibleOccurrence] = [:]
+    struct ReturnLocation { let query: String; let categoryID: String; let anchor: BrowseOccurrence?; let rowOffset: CGFloat?; let context: BrowseContextTarget?; let searchGlyphID: String? }
     var returnLocations: [ReturnLocation] = []
     var glyphRequests: Set<String> = []
 
     init(environment: PickerEnvironment = .production(), historyHost: HistoryHost = .nativeApp, visibility: NativeVisibilityAccess? = nil) {
         self.historyHost = historyHost
+        collectionFile = CollectionFile.location(directory: environment.directory, host: historyHost, access: visibility ?? .production(for: historyHost))
         let legacyURL = environment.directory.appendingPathComponent("learning-v1.json")
         storageURL = legacyURL
         var legacyError: String?
@@ -81,6 +93,7 @@ struct PickerEnvironment {
                                         visibility: visibility, legacyUsage: saved.usage, seedURL: environment.seedURL)
         } else { worker = nil }
         persistenceError = legacyError
+        reloadCollections()
         state.learning = saved
         browsingUsage = saved.usage
         if let error = persistenceError { state.message = error }
@@ -125,7 +138,7 @@ struct PickerEnvironment {
     }
     var results: [Glyph] {
         if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return state.sections.first { $0.id == selectedCategoryID }?.glyphs ?? [] }
-        switch state.search { case .idle: return []; case .loading(let previous), .ready(let previous): return previous }
+        switch state.search { case .idle, .loading: return []; case .ready(let glyphs): return glyphs }
     }
     var isLoading: Bool {
         if case .starting = state.library { return true }
@@ -142,10 +155,13 @@ struct PickerEnvironment {
         change { $0.searchNavigation = nil }
         contextGeneration += 1
         let generation = searchGeneration
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { change { $0.search = .idle }; return }
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            change { $0.search = .idle }
+            if sections.contains(where: { $0.category.isUtility && utilityRevisions[$0.id, default: 0] < pickRevision }) { refreshConfiguration() }
+            return
+        }
         guard let worker else { return }
-        let previous = results
-        change { $0.search = .loading(previous) }
+        change { $0.search = .loading }
         worker.search(query: query, store: state.learning) { [weak self] glyphs in
             Task { @MainActor in
                 guard let self, generation == self.searchGeneration else { return }

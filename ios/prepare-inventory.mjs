@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// Native projection: canonical glyph rows are never edited; membership is normalized.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const resource = name => new URL(`Resources/${name}`, import.meta.url);
 const inventory = JSON.parse(readFileSync(resource('BrowseInventory.json'), 'utf8'));
-if (inventory.schemaVersion !== 2 || inventory.counts.collections !== 36 || inventory.counts.blocks !== 316)
+if (inventory.schemaVersion !== 2 || inventory.counts.collections !== 29 || inventory.counts.blocks !== 316)
   throw Error('Invalid shared browse catalogue');
 if (inventory.counts.observedSampleOccurrences !== 6825 || inventory.counts.supplements !== 68)
   throw Error('Observed UniChar sample/supplement preservation failed');
@@ -58,7 +57,7 @@ try {
   };
   for (const [position, category] of inventory.categories.entries()) {
     const { membership, sample: samples, ...definition } = category;
-    categoryRow.run(position, category.id, category.title, category.defaultExemplar.symbol,
+    categoryRow.run(position, category.id, definition.title, category.defaultExemplar.symbol,
       JSON.stringify({ ...definition, membership: { kind: membership.kind } }));
     samples.forEach((entry, index) => storeEntry(sample, category.id, entry, index));
     if (membership.kind === 'explicit') membership.entries.forEach((entry, index) => storeEntry(occurrence, category.id, entry, index));

@@ -12,6 +12,11 @@ struct PickerHelp: View {
                     Text("Hold a character for details, skin tones and learned words. VoiceOver users can choose its Details action. Show in category opens the character beside its neighbors; Back returns to your previous view.")
                     Text("Use as category symbol changes a category's symbol. Reset default restores its original symbol. Choose visible categories in Category settings.")
                 }
+                if host != .agentAlerts {
+                    Section("History") {
+                        Text("Use the dial to set the number of visible lines for Recents and by Frequency of Use. Choose All for the whole history.")
+                    }
+                }
                 Section("Control Center") {
                     Text("Open Control Center, touch and hold an empty area, tap Add a Control → Shortcut → Choose → Open-Unimagic.")
                     if let shortcut = Bundle.main.url(forResource: "Open-Unimagic", withExtension: "shortcut") {
@@ -33,11 +38,11 @@ struct PickerHelp: View {
                 Section("Privacy") {
                     Text(host == .agentAlerts
                         ? "Unimagic search works offline. History, learned words and category symbols stay separately in this app and its keyboard on this device. The app shares only your visible-category choices with its keyboard. Your Unimagic queries and learning are not sent to PowWorm or synced with Obsidian or Tinycast."
-                        : "Search works offline. Unimagic has no network access and does not read your surrounding text. History, learned words and category symbols stay separately in the app and keyboard. They do not sync with each other, Obsidian or Tinycast.")
+                        : "Search works offline. The keyboard reads the category visibility choices you save in the app. History, learned words, line counts and category symbols stay separate in each picker.")
                 }
                 Section("Sources") {
                     NavigationLink("Full licenses and notices") { NoticesView() }
-                    Text("Unicode character data © Unicode, Inc., Unicode License v3. Emoji names and keywords: emojibase, MIT license. HTML entity names: WHATWG. Curated glyph data: Glyphfinder. Full source notices are included with this app.")
+                    Text("Unicode character data © Unicode, Inc., Unicode License v3. Emoji names and keywords: emojibase, MIT license. HTML entity names: WHATWG. Curated glyph data: Glyphfinder. Extra fonts: Noto, Unifont and others, SIL Open Font License. Full source notices are included with this app.")
                 }
             }.navigationTitle("Unimagic help").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

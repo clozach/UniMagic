@@ -4,7 +4,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {run} from './process.mjs';
 import {HOME,atomicJSON} from './state.mjs';
 import {signingTargets,embeddedKeyboardBuild} from './signing-targets.mjs';
-import {requireProduct} from './products.mjs';
+import {requireProduct,appOnly} from './products.mjs';
 import {inspectCapabilities,groupsForTarget,requireProfileGroups} from './release-capabilities.mjs';
 export const BUNDLE='com.clozach.amaanah.alerts',TEAM='AD29JN9GKN',IDENTITY='8570B3D50CF453628EF2656136D36C7E47D47569';
 export function treeHash(directory){const hash=createHash('sha256');const visit=(path,relative='')=>{for(const name of readdirSync(path).sort()){const file=join(path,name),key=relative+name,stat=lstatSync(file);if(stat.isSymbolicLink())throw Error('Release must not contain symlinks');if(stat.isDirectory())visit(file,key+'/');else{hash.update(key+'\0');hash.update(readFileSync(file));}}};visit(directory);return hash.digest('hex');}
@@ -21,11 +21,12 @@ export async function inspectApp(app,workspace,io={}){
  const bundle=await plist(join(app,'Info.plist'),'CFBundleIdentifier',io),build=await plist(join(app,'Info.plist'),'CFBundleVersion',io),version=await plist(join(app,'Info.plist'),'CFBundleShortVersionString',io);
  if(bundle!==expectedBundle||!/^\d+$/.test(build))throw Error('Unexpected release identity');
  const retired=!product&&Number(build)>=16;
- if((!retired&&!existsSync(join(app,'corpus.sqlite')))||(!product&&!existsSync(join(app,'Assets.car'))))throw Error('Current native resources/corpus missing');
+ if(appOnly(product)&&(!existsSync(join(app,'Assets.car'))||existsSync(join(app,'PlugIns'))))throw Error('App-only resources or extension layout differ');
+ if((!retired&&!appOnly(product)&&!existsSync(join(app,'corpus.sqlite')))||(!product&&!existsSync(join(app,'Assets.car'))))throw Error('Current native resources/corpus missing');
  if(retired&&(existsSync(join(app,'corpus.sqlite'))||!['false','0'].includes(await plist(join(app,'Info.plist'),'UniMagicLegacyKeyboardRetained',io))))throw Error('Retired PowWorm package must omit its legacy corpus and keyboard');
  const targets=product?product.targets:signingTargets(app,{requireKeyboard:embeddedKeyboardBuild(build)}),profiles=[],signed=[];
  if(retired&&targets.some(t=>t.key==='keyboard'))throw Error('Retired keyboard still embedded');
- if(product){const actual=readdirSync(join(app,'PlugIns')).filter(name=>name.endsWith('.appex')).sort(),expected=targets.filter(t=>t.path).map(t=>t.path.split('/').at(-1)).sort();if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Product extensions differ');}
+ if(product&&!appOnly(product)){const actual=readdirSync(join(app,'PlugIns')).filter(name=>name.endsWith('.appex')).sort(),expected=targets.filter(t=>t.path).map(t=>t.path.split('/').at(-1)).sort();if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Product extensions differ');}
  for(const target of targets){
   const path=join(app,target.path),profile=await profileInfo(join(path,'embedded.mobileprovision'),workspace,io);
   if(profile.app!==expectedTeam+'.'+expectedBundle+target.suffix)throw Error('Unexpected profile team/app');
@@ -51,8 +52,13 @@ export async function inspectApp(app,workspace,io={}){
   signed.push({key:target.key,entitlements,fullAccess});
  }
  const capabilities=inspectCapabilities(signed,product?.appGroup);
- if(product){for(const target of targets.filter(t=>['app','keyboard'].includes(t.key)))if(await plist(join(app,target.path,'Info.plist'),'UniMagicVisibilityAppGroup',io)!==product.appGroup)throw Error('Configured visibility group differs from signed release');}
- if(product&&signed.find(t=>t.key==='keyboard')?.fullAccess!==false)throw Error('Standalone keyboard Full Access must stay off');
+ if(appOnly(product)){
+  const entitlements=signed[0].entitlements;
+  const allowed=['application-identifier','com.apple.developer.team-identifier','get-task-allow'];
+  if(capabilities.kind!=='isolated'||entitlements['get-task-allow']!==true||Object.keys(entitlements).some(k=>!allowed.includes(k)))throw Error('Unexpected app-only signing capabilities');
+ }
+ if(product&&!appOnly(product)){for(const target of targets.filter(t=>['app','keyboard'].includes(t.key)))if(await plist(join(app,target.path,'Info.plist'),'UniMagicVisibilityAppGroup',io)!==product.appGroup)throw Error('Configured visibility group differs from signed release');}
+ if(product&&!appOnly(product)&&signed.find(t=>t.key==='keyboard')?.fullAccess!==false)throw Error('Standalone keyboard Full Access must stay off');
  for(let i=0;i<targets.length;i++)requireProfileGroups(profiles[i].entitlements,groupsForTarget(capabilities,targets[i].key,product?.appGroup));
  const cert=join(workspace,'certificate');await(io.run??run)('/usr/bin/codesign',['-d','--extract-certificates='+cert,app],io);
  if(createHash('sha1').update(readFileSync(cert+'0')).digest('hex').toUpperCase()!==(product?.identity??IDENTITY))throw Error('Unexpected release signing certificate');

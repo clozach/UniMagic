@@ -5,41 +5,72 @@ final class AppBrowseUITests: XCTestCase {
     static let bundleID = ProcessInfo.processInfo.environment["UNIMAGIC_TEST_APP_BUNDLE"] ?? "com.clozach.unimagic"
     let app = XCUIApplication(bundleIdentifier: AppBrowseUITests.bundleID)
     override func setUp() { super.setUp(); continueAfterFailure = false }
-    func testThumbChooserStartsAtEmojiWithSearchBelowEvenAfterLateSelection() {
-        continueAfterFailure = true
+    func testHeaderModeFollowsGridOrderAndUsesTheMainSearchField() {
         launch()
+        choose("utility:recents", matching: "Recents")
         let toggle = app.buttons["browse-category"], closed = toggle.frame
-        let list = app.scrollViews["browse-category-list"]
-        let emoji = app.buttons["browse-set:Emojis"]
-        let search = app.textFields["browse-category-search"]
         toggle.tap()
+        let list = app.tables["category-header-list"]
         XCTAssertTrue(list.waitForExistence(timeout: 5))
-        capture("thumb-chooser-initial")
-        XCTAssertTrue(emoji.exists && emoji.isHittable, "Emoji opens within thumb reach")
-        if emoji.exists { XCTAssertEqual(emoji.frame.maxY, list.frame.maxY, accuracy: 2, "The first category is the bottom row") }
-        XCTAssertGreaterThanOrEqual(search.frame.minY, list.frame.maxY, "Find category sits below the list")
-        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let recents = app.buttons["category-reveal-utility:recents"], emoji = app.buttons["category-reveal-set:Emojis"]
+        XCTAssertLessThan(recents.frame.minY, emoji.frame.minY)
+        XCTAssertFalse(app.popovers.firstMatch.exists)
+        app.buttons["category-settings"].tap()
         choose("block:Cuneiform", matching: "Cuneiform")
         toggle.tap()
-        XCTAssertTrue(list.waitForExistence(timeout: 5))
-        capture("thumb-chooser-late-selection")
-        XCTAssertTrue(emoji.exists && emoji.isHittable, "A late selection does not replace the bottom opening position")
-        if emoji.exists { XCTAssertEqual(emoji.frame.maxY, list.frame.maxY, accuracy: 2) }
-        XCTAssertGreaterThanOrEqual(search.frame.minY, list.frame.maxY)
-        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).press(forDuration: 0.05,
-            thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
-        XCTAssertFalse(emoji.exists && emoji.isHittable, "Pulling down reaches categories above Emoji")
+        let current = app.buttons["category-reveal-block:Cuneiform"]
+        XCTAssertTrue(current.waitForExistence(timeout: 5) && current.isHittable)
+        let search = app.textFields["glyph-search"]
         search.tap(); search.typeText("Symbols")
-        let first = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "browse-")).firstMatch
+        let first = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "category-reveal-")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5) && first.isHittable)
-        XCTAssertTrue(wait { self.app.popovers.firstMatch.frame.contains(search.frame) && search.isHittable },
-                      "The search field remains within the chooser after the keyboard resizes it")
-        XCTAssertEqual(first.frame.minY, list.frame.minY, accuracy: 2, "Filtered matches start at the top")
-        capture("thumb-chooser-filtered")
-        first.tap()
-        XCTAssertTrue(wait { !list.exists && self.app.keyboards.count == 0 })
-        XCTAssertEqual(toggle.frame, closed, "Opening, filtering and choosing preserve the floater frame")
+        capture("headers-filtered")
+        app.buttons["category-settings"].tap()
+        XCTAssertTrue(wait { !list.exists })
+        XCTAssertEqual(toggle.frame, closed)
     }
+    func testHorizontalSwipesKeepTheVisibleBuiltInCategory() throws {
+        try XCTSkipUnless(Self.bundleID == "com.clozach.unimagic", "Standalone picker behavior")
+        launch()
+        choose("set:Emojis", matching: "Emojis")
+        let table = app.tables["glyph-results"]
+        let heading = table.otherElements["browse-header-set:Emojis"].firstMatch
+        let face = table.buttons["glyph-1F600"].firstMatch
+        let chooser = app.buttons["browse-category"]
+        XCTAssertTrue(wait { face.exists && face.isHittable && chooser.label == "Category: Emojis" })
+        let startY = face.frame.midY
+        let left = table.coordinate(withNormalizedOffset: CGVector(dx: 0.22, dy: 0.4))
+        let right = table.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.4))
+        for (start, end, name) in [(right, left, "left"), (left, right, "right")] {
+            start.press(forDuration: 0.04, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+            capture("horizontal-" + name)
+            XCTAssertEqual(chooser.label, "Category: Emojis")
+            XCTAssertTrue(heading.exists && table.frame.intersects(heading.frame))
+            XCTAssertTrue(face.isHittable)
+            XCTAssertEqual(face.frame.midY, startY, accuracy: 2)
+        }
+    }
+
+    func testBackRestoresBrowseOriginAndGlyphPosition() throws {
+        try XCTSkipUnless(Self.bundleID == "com.clozach.unimagic", "Standalone picker behavior")
+        launch()
+        choose("set:Emojis", matching: "Emojis")
+        let hat = app.buttons["browse-category"]
+        let face = app.tables["glyph-results"].buttons["glyph-1F600"].firstMatch
+        XCTAssertTrue(wait { face.isHittable && hat.label == "Category: Emojis" })
+        let originalY = face.frame.midY
+        face.press(forDuration: 0.72)
+        let show = app.buttons["glyph-show-in-category"]
+        XCTAssertTrue(wait { show.exists && show.isEnabled })
+        show.tap()
+        let back = app.buttons["app-context-back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 6))
+        capture("built-in-context-toolbar")
+        back.tap()
+        XCTAssertTrue(wait { !back.exists && hat.label == "Category: Emojis" && face.isHittable })
+        XCTAssertEqual(face.frame.midY, originalY, accuracy: 2)
+    }
+
     func testColdLaunchAndClearedSearchMatchVisibleCategory() {
         app.terminate()
         app.launchArguments = Self.bundleID == "com.clozach.amaanah.alerts" ? ["--show-unimagic"] : []
@@ -62,9 +93,9 @@ final class AppBrowseUITests: XCTestCase {
         XCTAssertTrue(wait { toggle.label == "Category: Recents" }, app.debugDescription)
         XCTAssertEqual(recents.frame.minY, table.frame.minY, accuracy: 2)
         toggle.tap()
-        let list = app.scrollViews["browse-category-list"]
+        let list = app.tables["category-header-list"]
         XCTAssertTrue(list.waitForExistence(timeout: 5))
-        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.buttons["category-settings"].tap()
         XCTAssertTrue(wait { !list.exists && self.app.keyboards.count == 0 })
         XCTAssertEqual(toggle.label, "Category: Recents", "Keyboard dismissal preserves the visible category")
         capture("app-cleared-search-category")
@@ -74,7 +105,7 @@ final class AppBrowseUITests: XCTestCase {
         let table = app.tables["glyph-results"], toggle = app.buttons["browse-category"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), app.debugDescription)
         let closed = toggle.frame
-        XCTAssertEqual(closed.width, 64, accuracy: 1); XCTAssertEqual(closed.height, 52, accuracy: 1)
+        XCTAssertEqual(closed.width, 104, accuracy: 1); XCTAssertEqual(closed.height, 94, accuracy: 1)
         XCTAssertEqual(closed.midX, app.frame.midX, accuracy: 1)
         XCTAssertLessThan(closed.maxY, table.frame.maxY)
         XCTAssertFalse(app.otherElements["category-index"].exists)
@@ -87,32 +118,17 @@ final class AppBrowseUITests: XCTestCase {
         XCTAssertGreaterThan(inkRange(header.frame), 70, "Pinned header must paint readable text against its background")
         capture("app-pinned-heading-and-floater")
         toggle.tap()
-        let list = app.scrollViews["browse-category-list"]
-        XCTAssertTrue(list.waitForExistence(timeout: 5), app.debugDescription)
-        let selected = app.buttons["browse-set:Emojis"]
-        XCTAssertTrue(selected.isHittable, "Reopening starts at Emoji beside the thumb")
-        capture("app-chooser-open-selected")
-        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(wait { !list.exists })
-        toggle.tap()
-        XCTAssertTrue(selected.waitForExistence(timeout: 5) && selected.isHittable)
-        let search = app.textFields["browse-category-search"]
+        let list = app.tables["category-header-list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        let selected = app.buttons["category-reveal-unichar:Category-Pictographs"]
+        XCTAssertTrue(wait { selected.exists && selected.isHittable })
+        let search = app.textFields["glyph-search"]
         search.tap(); let searchWidth = search.frame.width; search.typeText("Symbols")
-        XCTAssertEqual(search.frame.width, searchWidth, accuracy: 1, "The clear button reserves its width while empty")
-        let rows = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "browse-")).allElementsBoundByIndex.filter(\.isHittable)
-        XCTAssertGreaterThan(rows.count, 1)
-        let firstMatch = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "browse-")).firstMatch
-        XCTAssertEqual(firstMatch.frame.minY, list.frame.minY, accuracy: 1, "Filtering starts at the first matching row")
-        let labels = rows.compactMap { row -> CGFloat? in
-            let title = row.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Symbols")).firstMatch
-            return title.exists ? title.frame.minX : nil
-        }
-        XCTAssertGreaterThan(labels.count, 1)
-        if let first = labels.first { for x in labels { XCTAssertEqual(x, first, accuracy: 1, "English labels align beside a reserved glyph column") } }
-        capture("app-chooser-glyph-left-search")
-        rows.first!.tap()
+        XCTAssertEqual(search.frame.width, searchWidth, accuracy: 1)
+        XCTAssertTrue(list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "category-reveal-")).firstMatch.isHittable)
+        capture("app-inline-filter")
+        app.buttons["category-settings"].tap()
         XCTAssertTrue(wait { !list.exists })
-        XCTAssertTrue(wait { self.app.keyboards.count == 0 }, app.debugDescription)
         XCTAssertEqual(toggle.frame, closed)
     }
     func testContinuousPagingAcrossWindowTrim() {
@@ -141,7 +157,7 @@ final class AppBrowseUITests: XCTestCase {
         for _ in 0..<4 where !show.isHittable { app.swipeUp() }
         XCTAssertTrue(show.waitForExistence(timeout: 5) && show.isHittable, app.debugDescription)
         show.tap()
-        let target = app.buttons["category-destination-set:Other Glyphs"]
+        let target = app.buttons["category-destination-block:Musical Symbols"]
         XCTAssertTrue(target.waitForExistence(timeout: 5), app.debugDescription); target.tap()
         let table = app.tables["glyph-results"]
         XCTAssertTrue(wait { table.buttons["glyph-1D11E"].isHittable }, app.debugDescription)
@@ -155,15 +171,13 @@ final class AppBrowseUITests: XCTestCase {
     func testUnsupportedCategoryExemplarStaysLegible() {
         launch()
         app.buttons["category-settings"].tap()
-        let filter = app.textFields["category-filter"]
+        let filter = app.textFields["glyph-search"]
         XCTAssertTrue(filter.waitForExistence(timeout: 5), app.debugDescription)
-        filter.tap(); filter.typeText("Byzantine")
-        let visibility = app.switches["category-enabled-block:Byzantine Musical Symbols"]
+        filter.tap(); filter.typeText("Byzantine\n")
+        let visibility = app.buttons["category-enabled-block:Byzantine Musical Symbols"]
         XCTAssertTrue(visibility.waitForExistence(timeout: 5), app.debugDescription)
-        if visibility.value as? String == "0" { visibility.tap() }
-        if app.buttons["close"].exists { app.buttons["close"].tap() }
-        app.buttons["category-settings-done"].tap()
-        choose("block:Byzantine Musical Symbols", matching: "Byzantine")
+        if visibility.value as? String == "Hidden" { visibility.tap() }
+        app.buttons["category-reveal-block:Byzantine Musical Symbols"].tap()
         XCTAssertEqual(app.buttons["browse-category"].value as? String, "U+1D000")
         capture("app-unsupported-category-exemplar")
     }
@@ -198,7 +212,7 @@ final class AppBrowseUITests: XCTestCase {
         choose("set:Emojis", matching: "Emoji")
         XCTAssertEqual(toggle.frame, before)
         toggle.tap()
-        XCTAssertTrue(app.buttons["browse-set:Emojis"].isHittable)
+        XCTAssertTrue(app.buttons["category-reveal-set:Emojis"].isHittable)
         capture("app-reduce-motion-chooser")
     }
     func testEnlargedTextChooserAndPinnedHeading() {
@@ -208,13 +222,13 @@ final class AppBrowseUITests: XCTestCase {
         let header = app.otherElements["browse-header-unichar:Category-Pictographs"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(inkRange(header.frame), 70)
-        XCTAssertEqual(app.buttons["browse-category"].frame.width, 64, accuracy: 1)
+        XCTAssertEqual(app.buttons["browse-category"].frame.width, 104, accuracy: 1)
         capture("app-enlarged-text-heading")
         app.buttons["browse-category"].tap()
-        let list = app.scrollViews["browse-category-list"]
-        let selected = app.buttons["browse-set:Emojis"]
+        let list = app.tables["category-header-list"]
+        let selected = app.buttons["category-reveal-unichar:Category-Pictographs"]
         XCTAssertTrue(selected.waitForExistence(timeout: 5) && selected.isHittable)
-        XCTAssertTrue(list.frame.contains(selected.frame), "Emoji fits the scrollable chooser")
+        XCTAssertTrue(list.frame.contains(selected.frame), "The current category fits the scrollable chooser")
         capture("app-enlarged-text-chooser")
         selected.tap()
         let search = app.textFields["glyph-search"]
@@ -234,13 +248,15 @@ final class AppBrowseUITests: XCTestCase {
     }
     private func choose(_ id: String, matching title: String) {
         app.buttons["browse-category"].tap()
-        let filter = app.textFields["browse-category-search"]
-        XCTAssertTrue(filter.waitForExistence(timeout: 5), app.debugDescription)
-        filter.tap(); filter.typeText(title)
-        let row = app.buttons["browse-" + id]
+        let filter = app.textFields["glyph-search"]
+        XCTAssertTrue(app.tables["category-header-list"].waitForExistence(timeout: 5))
+        if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
+        filter.tap(); filter.typeText(title + "\n")
+        let row = app.buttons["category-reveal-" + id]
         XCTAssertTrue(row.waitForExistence(timeout: 5) && row.isHittable, app.debugDescription)
+        if row.value as? String == "Hidden" { app.buttons["category-enabled-" + id].tap() }
         row.tap()
-        XCTAssertTrue(wait { !filter.exists })
+        XCTAssertTrue(wait { !self.app.tables["category-header-list"].exists })
     }
     private func drag(_ table: XCUIElement, from: CGFloat, to: CGFloat) {
         table.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: from)).press(forDuration: 0.05, thenDragTo: table.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: to)))

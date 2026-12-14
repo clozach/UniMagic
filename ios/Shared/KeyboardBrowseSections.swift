@@ -79,7 +79,7 @@ struct KeyboardBrowseSections: View {
     @ViewBuilder private func cell(_ section: PickerBrowseSection, item: BrowseOccurrence?, position: Int) -> some View {
         if let item {
             GlyphRow(model: model, items: [.browse(item)], columns: 1, host: host, destination: destination)
-                .background(item.id == highlight ? Color.accentColor.opacity(0.18) : Color(uiColor: .systemBackground))
+                .background(item.id == highlight ? Color.earthAccent.opacity(0.18) : Color.earthPaper)
         } else {
             let leading = position < (section.items.first?.position ?? 0)
             switch leading ? section.leadingLoad : section.load {
@@ -101,7 +101,7 @@ struct KeyboardBrowseSections: View {
         if let request {
             switch request {
             case .section(_, let id): desired = KeyboardBrowseAnchor(categoryID: id, position: 0); highlight = nil
-            case .occurrence(_, let item): desired = KeyboardBrowseAnchor(categoryID: item.categoryID, position: item.position); highlight = item.occurrenceID
+            case .occurrence(_, let item), .restoreViewport(_, let item, _): desired = KeyboardBrowseAnchor(categoryID: item.categoryID, position: item.position); highlight = item.occurrenceID
             }
         } else if let anchor, layout.sections.contains(where: { $0.id == anchor.categoryID }) { desired = anchor }
         else { desired = KeyboardBrowseAnchor(categoryID: model.selectedCategoryID, position: 0) }

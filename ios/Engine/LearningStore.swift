@@ -21,7 +21,6 @@ public struct UsageEntry: Codable, Sendable, Equatable {
     }
 }
 
-/// Pure store transforms. The host owns shared-container persistence and merging.
 public struct LearningStore: Codable, Sendable, Equatable {
     public var version: Int = 1
     public var learned: [LearnedAlias] = []
@@ -65,7 +64,6 @@ public struct LearningStore: Codable, Sendable, Equatable {
 
 private extension String {
     var hasSuffixEmoji: Bool {
-        // Match canonical Extended_Pictographic, not isEmoji (which includes digits).
         range(of: "\\p{Extended_Pictographic}$", options: .regularExpression) != nil
     }
 }

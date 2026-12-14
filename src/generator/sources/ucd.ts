@@ -23,9 +23,7 @@ const source = (name: SourceName) => manifest.files[name];
 
 export interface UcdRecord {
   cp: number;
-  /** UnicodeData field 1 (the formal name). */
   name: string;
-  /** General category, e.g. "Lu", "Sm", "Po". */
   gc: string;
 }
 
@@ -43,9 +41,6 @@ const EXCLUDED_BLOCKS = new Set([
 
 const CJK_IDEOGRAPH_NAME = /^CJK (UNIFIED|COMPATIBILITY) IDEOGRAPH/;
 
-// ── range file parsing ─────────────────────────────────────────────────────
-
-/** Parse a `START..END ; VALUE` / `CP ; VALUE` UCD range file into ranges. */
 function parseRanges(text: string): Range[] {
   const ranges: Range[] = [];
   for (const line of text.split("\n")) {
@@ -86,8 +81,6 @@ function makeLookup(ranges: Range[]): (cp: number) => string | undefined {
   };
 }
 
-// ── NamesList annotations ──────────────────────────────────────────────────
-
 export interface NamesListAnnotation {
   aliases: string[];
   notes: string[];
@@ -98,8 +91,6 @@ function parseNamesList(text: string): Map<number, NamesListAnnotation> {
   let cur: number | null = null;
   for (const line of text.split("\n")) {
     if (line.length === 0) continue;
-    // Block headers / comments (@, @@, @+) — reset so their notes never attach
-    // to a preceding character.
     if (line[0] === "@") {
       cur = null;
       continue;
@@ -122,12 +113,9 @@ function parseNamesList(text: string): Map<number, NamesListAnnotation> {
       if (marker === "=") ann.aliases.push(rest);
       else ann.notes.push(rest);
     }
-    // markers x (cross-ref), : (decomposition), # (variation), % skipped
   }
   return map;
 }
-
-// ── loader ─────────────────────────────────────────────────────────────────
 
 export interface UcdData {
   records: UcdRecord[];
@@ -135,7 +123,6 @@ export interface UcdData {
   scriptOf: (cp: number) => string | undefined;
   ageOf: (cp: number) => string | undefined;
   annotationsOf: (cp: number) => NamesListAnnotation | undefined;
-  /** Excluded-count breakdown for the build log. */
   excluded: Record<string, number>;
 }
 

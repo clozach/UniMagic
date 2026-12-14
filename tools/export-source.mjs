@@ -2,7 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sourceFiles, sourceFolders, publicSeeds, coreTests, pairedFolders, regularTree, mappedInput } from './source-layout.mjs';
+import { sourceFiles, sourceFolders, publicSeeds, coreTests, pairedFolders, regularTree, mappedInput, exportable } from './source-layout.mjs';
 import { auditSource } from './source-audit.mjs';
 
 export function exportSource(root, destination) {
@@ -10,6 +10,7 @@ export function exportSource(root, destination) {
   mkdirSync(destination, { recursive: true });
   function copy(from, relative) {
     if (!existsSync(from)) throw Error(`Required portable source is missing: ${relative}`);
+    if (!exportable(relative)) throw Error(`Source path is not exportable: ${relative}`);
     const target = join(destination, relative);
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(from, target);
@@ -18,17 +19,17 @@ export function exportSource(root, destination) {
   for (const folder of sourceFolders) {
     const path = join(root, folder);
     if (!existsSync(path)) throw Error(`Required source directory is missing: ${folder}`);
-    for (const entry of regularTree(path)) copy(entry.path, `${folder}/${entry.relative}`);
+    for (const entry of regularTree(path, folder)) copy(entry.path, entry.relative);
   }
   const seedRoot = mappedInput(root, 'seeds', '../seeds');
   for (const file of publicSeeds) copy(join(seedRoot, file), `seeds/${file}`);
   for (const file of coreTests) copy(join(root, 'tests', file), `tests/${file}`);
   for (const folder of pairedFolders) {
     const path = mappedInput(root, `tools/paired-mac/${folder}`, `../../iphone-agent-alerts/src/${folder}`);
-    for (const entry of regularTree(path)) copy(entry.path, `tools/paired-mac/${folder}/${entry.relative}`);
+    for (const entry of regularTree(path, `tools/paired-mac/${folder}`)) copy(entry.path, entry.relative);
   }
   writeFileSync(join(destination, 'vitest.config.ts'), 'import { defineConfig } from "vitest/config";\nexport default defineConfig({ test: { include: ["tests/*.test.ts"] } });\n');
-  writeFileSync(join(destination, '.gitignore'), 'node_modules/\n.cache/\n.build/\nmacos/build/\nbuild-tinycast/\nios/build/\n*.xcodeproj/\nunimagic-corpus.json\nunimagic-corpus.json.gz\n');
+  writeFileSync(join(destination, '.gitignore'), 'node_modules/\n.cache/\n.build/\nmacos/build/\nbuild-picker/\nios/build/\ndocs/showcase/build/\n*.xcodeproj/\nunimagic-corpus.json\nunimagic-corpus.json.gz\n');
   const manifest = auditSource(destination);
   return { destination, files: manifest.length, bytes: manifest.reduce((n, f) => n + f.bytes, 0), manifest };
 }

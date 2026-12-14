@@ -1,7 +1,7 @@
 import {takeLock} from './state.mjs';
 import {run} from './process.mjs';
 const lock=takeLock();
-if(!lock){console.error('PowWorm signing maintenance is active; retry the device build later.');process.exitCode=75;}
+if(!lock){console.error('Amaanah signing maintenance is active; retry the device build later.');process.exitCode=75;}
 else{
  const controller=new AbortController(),stop=()=>controller.abort();process.once('SIGTERM',stop);process.once('SIGINT',stop);
  try{process.env.POWWORM_SIGNING_LOCK_HELD='1';const result=await run('/bin/bash',process.argv.slice(2),{signal:controller.signal,timeout:15*60000,onChild:lock.onChild});process.stdout.write(result.stdout);process.stderr.write(result.stderr);}

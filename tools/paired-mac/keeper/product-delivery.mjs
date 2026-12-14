@@ -1,28 +1,29 @@
 import {compareRelease} from './release-version.mjs';
-import {mkdirSync} from 'node:fs';
+import {existsSync,mkdirSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {requireProduct} from './products.mjs';
 import {takeLock,readMaintenance,saveMaintenance,atomicJSON} from './state.mjs';
 import {captureRelease,verifyRelease} from './artifact.mjs';
-import {installedApp,installAndVerify} from './device.mjs';
+import {installedApp,savedHashes,snapshotSaved} from './device.mjs';
+import {compareSavedData} from './saved-data.mjs';
 import {signProduct,renewProductSigning} from './product-signing.mjs';
 import {authenticatedPayload} from './authenticated-payload.mjs';
 import {readUpdateConsent,requireUpdateAuthority} from './update-consent.mjs';
+import {productRenewalDecision,saveProductRenewalFailure,clearProductAuthHold,requireNoPreservationHold,installProductWithPreservation} from './product-maintenance.mjs';
 
-/** One shared lock across legacy renewal, product installs and device builds. */
 export async function withProductLock(product,operation,io={}){
  requireProduct(product);const lock=(io.lock??takeLock)(product.lockPath);if(!lock)throw Error('Another build, renewal or installation is active');
- const attempt=join(product.home,'attempts',randomUUID());mkdirSync(attempt,{recursive:true,mode:0o700});
- try{return await operation(attempt,{...io,product,onChild:lock.onChild});}finally{lock.release();}
+ try{
+  const attempt=join(product.home,'attempts',randomUUID());mkdirSync(attempt,{recursive:true,mode:0o700});
+  return await operation(attempt,{...io,product,onChild:lock.onChild});
+ }finally{lock.release();}
 }
 
-/** Bootstrap is explicitly requested by the operator; no consent exists yet.
- * Updates require current phone consent. Operator installs are separate from
- * automatic delivery and must be invoked for a specifically authorized app. */
 export async function installProduct(product,app,{bootstrap=false,operator=false,io={}}={}){
  if(!bootstrap&&!operator)throw Error('Use the consent-gated published release delivery for automatic updates');
  return withProductLock(product,async(attempt,commandIO)=>{
+  requireNoPreservationHold(readMaintenance(product.home));
   const current=await(io.installedApp??installedApp)(commandIO);
   if(bootstrap&&current)throw Error('Bootstrap requires an absent destination app');
   if(!bootstrap&&!current)throw Error('First installation requires explicit bootstrap');
@@ -33,17 +34,45 @@ export async function installProduct(product,app,{bootstrap=false,operator=false
 
 async function installCaptured(product,release,attempt,io){
  const previousRelease=readMaintenance(product.home).release;
- const verification=await(io.install??installAndVerify)(release.app,release,join(attempt,'install'),{...io,previousRelease});
+ const verification=await installProductWithPreservation(product,release.app,release,attempt,{...io,previousRelease});
  release.installedAt=Date.now();release.installedURL=verification.installedURL;
  const receipt=join(attempt,'receipt.json');atomicJSON(receipt,{release,verification,finishedAt:Date.now()});
  saveMaintenance({kind:'healthy',release,verification,receipt,summary:product.name+' installed; preservation verified.'},product.home);
  return {release,verification,receipt};
 }
 
-/** Trusted outer Mac release seals the unsigned phone archive. Never accepts
- * an arbitrary public ZIP or a server-provided digest as proof of identity. */
+async function reviewSnapshot(base,held,io){
+ const retained=existsSync(base)?readdirSync(base).filter(name=>name.startsWith('saved-after')).sort()[0]:null;
+ if(retained)return {folder:join(base,retained),hashes:savedHashes(join(base,retained)),source:'retained'};
+ const folder=join(base,'saved-after-review-'+randomUUID());
+ return {folder,hashes:await snapshotSaved(folder,{...io,snapshotRelease:held.release}),source:'fresh'};
+}
+
+export async function adoptProduct(product,app,{io={}}={}){
+ return withProductLock(product,async(attempt,commandIO)=>{
+  const held=readMaintenance(product.home);
+  if(!['needs_review','installing'].includes(held.kind)||!held.attempt||!held.release)throw Error('Adopt applies only to an installation held for review');
+  const release=await(io.capture??captureRelease)(app,{home:product.home,...commandIO});
+  if(release.bundle!==held.release.bundle||compareRelease(release,held.release)<=0)throw Error('Adopt needs the newer signed release whose installation was held');
+  const current=await(io.installedApp??installedApp)(commandIO);
+  if(!current||current.bundleIdentifier!==release.bundle||current.bundleVersion!==release.build||current.version!==release.version||typeof current.url!=='string'||!current.url.trim())throw Error('Installed identity differs from the release to adopt');
+  const base=join(held.attempt,'install'),beforeFolder=join(base,'saved-before');
+  const before=(io.savedHashes??savedHashes)(beforeFolder);
+  if(!Object.keys(before).length)throw Error('The held attempt has no pre-install snapshot to compare');
+  const after=await(io.reviewSnapshot??reviewSnapshot)(base,held,commandIO);
+  const savedData=compareSavedData(before,after.hashes,beforeFolder,after.folder);
+  const verification={adopted:true,heldAttempt:held.attempt,heldError:held.error??null,reviewSnapshot:after.folder,reviewSnapshotSource:after.source,
+   savedFiles:Object.keys(before).length,savedData,installedURL:current.url,verifiedAt:Date.now()};
+  release.installedAt=Date.now();release.installedURL=current.url;
+  const receipt=join(attempt,'receipt.json');atomicJSON(receipt,{release,verification,previousHash:held.release.hash,finishedAt:Date.now()});
+  saveMaintenance({kind:'healthy',release,verification,receipt,summary:product.name+' installation adopted after review; preservation verified.'},product.home);
+  return {release,verification,receipt};
+ },io);
+}
+
 export async function deliverPublishedProduct(product,options,io={}){
  return withProductLock(product,async(attempt,commandIO)=>{
+  requireNoPreservationHold(readMaintenance(product.home));
   const read=()=> (io.readConsent??readUpdateConsent)(product,join(attempt,'consent-'+randomUUID()),commandIO);
   const first=await read();requireUpdateAuthority(first);
   const payload=await(io.payload??authenticatedPayload)(product,{...options,workspace:join(attempt,'payload')},commandIO);
@@ -57,20 +86,37 @@ export async function deliverPublishedProduct(product,options,io={}){
  },io);
 }
 
-/** Renewal uses only the registered frozen app. It neither discovers a release
- * nor uses the feature-update switch as permission to change app contents. */
 export async function renewProduct(product,{force=false,io={}}={}){
  return withProductLock(product,async(attempt,commandIO)=>{
-  const saved=readMaintenance(product.home),release=verifyRelease(saved.release);
-  if(!force&&release.expiresAt>Date.now()+48*3600000)return {kind:'healthy',expiresAt:release.expiresAt};
-  const current=await(io.installedApp??installedApp)(commandIO);
-  if(current?.bundleVersion!==release.build||current?.version!==release.version||current?.url!==release.installedURL)throw Error('Installed identity changed; renew only the registered frozen release');
-  const signed=await(io.renewSigning??renewProductSigning)(product,release,join(attempt,'renewed'),commandIO);
-  const verification=await(io.install??installAndVerify)(signed.app,release,join(attempt,'install'),commandIO);
-  const captured=await(io.capture??captureRelease)(signed.app,{home:product.home,...commandIO});
-  captured.installedAt=Date.now();captured.installedURL=verification.installedURL;
-  const receipt=join(attempt,'receipt.json');atomicJSON(receipt,{release:captured,verification,previousHash:release.hash,finishedAt:Date.now()});
-  saveMaintenance({kind:'healthy',release:captured,verification,receipt,summary:product.name+' frozen release renewed.'},product.home);
-  return {release:captured,verification,receipt};
+  const now=io.now??Date.now,saved=readMaintenance(product.home);
+  const decision=productRenewalDecision(saved,now(),force);
+  if(decision&&decision.kind!=='healthy')return decision;
+  let phase='verify';
+  try{
+   const release=verifyRelease(saved.release);
+   if(decision)return decision;
+   phase='identify';
+   const current=await(io.installedApp??installedApp)(commandIO);
+   if(!current||current.bundleIdentifier!==release.bundle||current.bundleVersion!==release.build||current.version!==release.version||!release.installedURL||current.url!==release.installedURL)throw Error('Installed identity changed; renew only the registered frozen release');
+   phase='signing';
+   const signed=await(io.renewSigning??renewProductSigning)(product,release,join(attempt,'renewed'),commandIO);
+   phase='capture';
+   const captured=await(io.capture??captureRelease)(signed.app,{home:product.home,...commandIO});
+   if(captured.bundle!==release.bundle||captured.build!==release.build||captured.version!==release.version)throw Error('Renewal changed frozen release identity');
+   if(!Number.isFinite(captured.expiresAt)||captured.expiresAt<=Math.max(release.expiresAt,now()))throw Error('Renewal did not extend the registered signing expiry');
+   const verification=await installProductWithPreservation(product,captured.app,release,attempt,commandIO);
+   captured.installedAt=now();captured.installedURL=verification.installedURL;
+   const receipt=join(attempt,'receipt.json');atomicJSON(receipt,{release:captured,verification,previousHash:release.hash,finishedAt:now()});
+   saveMaintenance({kind:'healthy',release:captured,verification,receipt,summary:product.name+' frozen release renewed.'},product.home);
+   return {kind:'renewed',release:captured,verification,receipt};
+  }catch(error){
+   const current=readMaintenance(product.home);
+   if(current.kind==='installing'||current.kind==='needs_review')return productRenewalDecision(current,now(),force);
+   return saveProductRenewalFailure(product,saved,error,{phase,attempt,now:now()});
+  }
  },io);
+}
+
+export async function resumeProductAuth(product,io={}){
+ return withProductLock(product,()=>clearProductAuthHold(product),io);
 }

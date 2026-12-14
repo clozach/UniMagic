@@ -6,11 +6,11 @@ mode="${1:-simulator}"
 release_version="${BUILD_VERSION:-$(tr -d '[:space:]' < "$source_dir/../VERSION")}"
 release_build="${BUILD_NUMBER:-1}"
 [[ "$release_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$release_build" =~ ^[0-9]+$ ]] || { echo 'Invalid BUILD_VERSION or BUILD_NUMBER' >&2; exit 64; }
+node "$source_dir/../branding/build-icons.mjs"
 mkdir -p "$build_root/project/Resources"
 node "$source_dir/../scripts/ios-corpus.mjs" "$build_root/resources/corpus.sqlite"
 node "$source_dir/prepare-inventory.mjs" "$build_root/resources/corpus.sqlite"
 for item in App Shared Engine Keyboard Controls Resources; do
-  # Mirror only source-owned trees; preserve generated projects and build caches.
   mkdir -p "$build_root/project/$item"
   rsync -a --delete "$source_dir/$item/" "$build_root/project/$item/"
 done
@@ -26,10 +26,11 @@ cp "$notice_source" "$build_root/project/Resources/GLYPHFINDER-NOTICE.md"
 mkdir -p "$build_root/project/Resources/Licenses"
 rsync -a --delete "$source_dir/../licenses/" "$build_root/project/Resources/Licenses/"
 cp "$source_dir/../LICENSE" "$build_root/project/Resources/Licenses/UniMagic-MIT-LICENSE.txt"
+node "$source_dir/../tools/fonts/fetch.mjs" "$build_root/project/Fonts"
 cd "$build_root/project"
 xcodegen generate --spec project.yml --quiet
 case "$mode" in
-  simulator) destination='generic/platform=iOS Simulator'; signing=(CODE_SIGNING_ALLOWED=NO) ;;
+  simulator) destination='generic/platform=iOS Simulator'; signing=(CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-) ;;
   device|unsigned-device) destination='generic/platform=iOS'; signing=(CODE_SIGNING_ALLOWED=NO) ;;
   *) echo 'Usage: build.sh [simulator|unsigned-device|device]' >&2; exit 64 ;;
 esac

@@ -33,7 +33,6 @@ struct Candidate {
         return Candidate(folder: folder, record: record)
     }
 
-    /// Full frozen tree integrity includes docs and tests, unlike the runtime content identity.
     static func treeDigest(_ root: URL) throws -> String {
         var entries = try ContentIdentity.files(at: root)
         let ignored = root.appendingPathComponent(".gitignore")
@@ -48,9 +47,7 @@ struct Candidate {
         }
         let latest = try PublishedRelease.latest()
         guard latest.fingerprint != running else { throw PublisherError("This running app already matches the latest published content.") }
-        let current = try VersionNumber(String(contentsOf: root.appendingPathComponent("VERSION"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines))
-        let prior = try VersionNumber(latest.version)
-        let version = current > prior ? current.description : prior.nextPatch
+        let version = try releaseVersion(root: root, latest: latest.version)
         let changes = try releaseNotes(root: root, version: version)
         Telemetry.begin("freeze")
         let id = "\(version)-\(UUID().uuidString.lowercased())"
@@ -66,24 +63,19 @@ struct Candidate {
         let publishedNotes = oldNotes.replacingOccurrences(of: "## Unreleased", with: "## \(version)")
         try publishedNotes.write(to: snapshot.appendingPathComponent("CHANGES.md"), atomically: true, encoding: .utf8)
         let sourceDigest = try treeDigest(snapshot)
-        // Reuse needs the exact frozen bytes, not only the runtime identity: a candidate missing a
-        // documentation fix would otherwise be reused, and refused by publication, indefinitely.
         if let existing = reusable(root: root, running: running, latest: latest, version: version, changes: changes, sourceDigest: sourceDigest) {
             Command.logPath = nil
             try? FileManager.default.removeItem(at: folder)
-            // Public main can gain commits without a release, which the reuse test cannot see.
             Telemetry.begin("public-source")
             Command.log("Checking that the reused candidate contains every public change since \(latest.tag).")
-            try PublicSource.checkEarly(existing.source, sourceDigest: sourceDigest, release: latest, tag: "v\(version)")
+            try PublicSource.checkEarly(existing.source, vault: root, sourceDigest: sourceDigest, release: latest, tag: "v\(version)")
             Command.log("Reusing the tested frozen candidate. Publishing still requires your explicit approval.")
             return existing
         }
         Telemetry.begin("public-source")
         Command.log("Checking that the candidate contains every public change since \(latest.tag).")
-        try PublicSource.checkEarly(snapshot, sourceDigest: sourceDigest, release: latest, tag: "v\(version)")
+        try PublicSource.checkEarly(snapshot, vault: root, sourceDigest: sourceDigest, release: latest, tag: "v\(version)")
         let testLog = folder.appendingPathComponent("tests.log")
-        // Fixtures need an isolated, short path for Unix-domain sockets. A frozen
-        // source path can exceed macOS's socket pathname limit before tsx starts.
         let testRuntime = URL(fileURLWithPath: "/tmp", isDirectory: true)
             .appendingPathComponent("release-checks-" + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: testRuntime, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
@@ -99,7 +91,9 @@ struct Candidate {
         guard try treeDigest(snapshot) == sourceDigest else { throw PublisherError("A check changed the frozen source. Prepare again after fixing the check.") }
         Telemetry.begin("build")
         Command.log("Building the signed release once.")
-        try Command.run("/usr/bin/env", ["CLIPEDGE_UPDATE_FEED=\(PublishedRelease.feed)", "RELEASE_KIT_UPDATE_FEED=\(PublishedRelease.feed)", "/bin/bash", PublisherProduct.current.releaseScript], at: snapshot)
+        let signingKey = PublisherProduct.current.updateSigningKey.map { ["RELEASE_KIT_UPDATE_KEY=\($0)"] } ?? []
+        try Command.run("/usr/bin/env", ["CLIPEDGE_UPDATE_FEED=\(PublishedRelease.feed)", "RELEASE_KIT_UPDATE_FEED=\(PublishedRelease.feed)"] + signingKey
+                        + ["/bin/bash", PublisherProduct.current.releaseScript], at: snapshot)
         guard try treeDigest(snapshot) == sourceDigest else { throw PublisherError("The build changed the frozen source. Nothing was published.") }
         Telemetry.begin("verify-app")
         let name = URL(fileURLWithPath: PublisherProduct.current.archive(version)).lastPathComponent
@@ -122,7 +116,10 @@ struct Candidate {
         let archiveDigest = try digest(archive)
         try "\(archiveDigest)  \(name)\n".write(to: folder.appendingPathComponent("SHA256SUMS"), atomically: true, encoding: .utf8)
         try changes.write(to: folder.appendingPathComponent("notes.md"), atomically: true, encoding: .utf8)
-        let publicManifest: [String: Any] = ["schema": 1, "algorithm": ContentIdentity.algorithm, "version": version,
+        let archiveBytes = try Data(contentsOf: archive, options: .mappedIfSafe).count
+        let publicManifest: [String: Any] = ["schema": ReleaseSignature.schema, "algorithm": ContentIdentity.algorithm,
+                                            "product": PublisherProduct.current.bundleIdentifier, "version": version,
+                                            "archiveName": name, "archiveBytes": archiveBytes,
                                             "fingerprint": running, "archiveSHA256": archiveDigest, "sourceDigest": sourceDigest]
         try writeJSON(publicManifest, to: folder.appendingPathComponent(PublisherProduct.current.manifestName))
         let record: [String: Any] = ["candidate": id, "version": version, "fingerprint": running, "archiveSHA256": archiveDigest,
@@ -159,7 +156,30 @@ struct Candidate {
               info[PublisherProduct.current.infoPrefix + "PublisherEnabled"] == nil, info[PublisherProduct.current.infoPrefix + "PublisherTool"] == nil else {
             throw PublisherError("The candidate's app identity or release settings did not match the frozen source.")
         }
+        if let problem = keyProblem(info) { throw PublisherError(problem) }
+        if let problem = iconProblem(app, info: info) { throw PublisherError(problem) }
         try Command.run("codesign", ["--verify", "--strict", app.path], quiet: true)
+    }
+
+    static func iconProblem(_ app: URL, info: [String: Any]) -> String? {
+        guard let name = info["CFBundleIconFile"] as? String, !name.isEmpty, !name.contains("/") else {
+            return "The built app has no icon: its Info.plist names none (CFBundleIconFile). Nothing was published."
+        }
+        let file = name.hasSuffix(".icns") ? name : name + ".icns"
+        let icon = app.appendingPathComponent("Contents/Resources").appendingPathComponent(file)
+        guard let bytes = try? Data(contentsOf: icon), bytes.count > 8, bytes.prefix(4) == Data("icns".utf8) else {
+            return "The built app has no icon: Contents/Resources/\(file) is missing, empty or not an icon file. Nothing was published."
+        }
+        return nil
+    }
+
+    static func keyProblem(_ info: [String: Any]) -> String? {
+        let embedded = info[PublisherProduct.current.infoPrefix + ReleaseSignature.infoKeySuffix]
+        guard let expected = PublisherProduct.current.updateSigningKey else {
+            return embedded == nil ? nil : "The built app carries a publisher key, but the release settings name none. Nothing was published."
+        }
+        return embedded as? String == expected ? nil
+            : "The built app does not carry the publisher key named in the release settings, so its copies could not check later updates. Nothing was published."
     }
 
     static func releaseNotes(root: URL, version: String) throws -> String {
@@ -168,7 +188,6 @@ struct Candidate {
             guard let start = lines.firstIndex(of: heading) else { continue }
             let content = lines.dropFirst(start + 1).prefix { !$0.hasPrefix("## ") }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !content.isEmpty else { continue }
-            // Refused here, before any testing or building, rather than by the app after both.
             guard content.count <= PublishLimits.releaseNotes, content.utf8.count <= PublishLimits.releaseNoteBytes else {
                 throw PublisherError("The release notes under '\(heading)' in CHANGES.md are \(PublishLimits.counted(content.count)) characters; a release can carry at most \(PublishLimits.counted(PublishLimits.releaseNotes)). Shorten them before preparing.")
             }
@@ -211,7 +230,10 @@ struct Candidate {
 
     static func checkArchivePaths(_ archive: URL) throws {
         let bytes = try Data(contentsOf: archive, options: .mappedIfSafe)
-        guard bytes.count <= UpdateFeed.archiveLimit else { throw PublisherError("The archive exceeds the compressed download limit.") }
+        guard bytes.count <= UpdateFeed.archiveLimit else {
+            func megabytes(_ count: Int) -> String { "\(Int((Double(count) / 1_048_576).rounded())) MB" }
+            throw PublisherError("The download is too big, so no release was made. It is \(megabytes(bytes.count)), and copies already installed accept at most \(megabytes(UpdateFeed.archiveLimit)), so they could not update to it. Make the app smaller, then publish again.")
+        }
         do { try UpdateArchiveValidation.validate(bytes, bundleName: PublisherProduct.current.bundleName) }
         catch { throw PublisherError("The archive failed pre-extraction safety checks: \(error)") }
     }

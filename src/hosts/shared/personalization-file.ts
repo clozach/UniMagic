@@ -2,10 +2,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { PersonalizationAccess, PersonalizationProvider } from "../../core/personalization-store";
 
-/** Node and Tinycast's public fs shim both implement exclusive mkdir atomically.
- * The mutation is synchronous inside the lock; no cached snapshot can overwrite
- * another host's newer fields. A crashed owner's lock times out visibly rather
- * than guessing it is safe to remove a peer's reservation. */
 export function personalizationFileProvider(file: string, access: PersonalizationAccess = "local", timeoutMs = 5_000): PersonalizationProvider {
   const lock = file + ".lock";
   const read = (): unknown => {
@@ -14,7 +10,13 @@ export function personalizationFileProvider(file: string, access: Personalizatio
   };
   return {
     access,
-    async read() { return read(); },
+    async read() {
+      // The picker host's renameSync removes the old file before moving the new one in, so a save in progress can look like no file.
+      for (const started = Date.now(); !fs.existsSync(file) && fs.existsSync(lock) && Date.now() - started < timeoutMs;) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      return read();
+    },
     async transaction<T>(change: (current: unknown) => { document: unknown; result: T }): Promise<T> {
       if (access === "shared-read-only") throw new Error("Personalization file is read-only");
       fs.mkdirSync(path.dirname(file), { recursive: true });

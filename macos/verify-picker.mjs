@@ -1,8 +1,6 @@
-// Exercise the bundled command, its native panel and the field editor through the
-// private parent pipe. No system keystrokes, pasteboard or accessibility driver.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -77,7 +75,9 @@ async function verify(appearance) {
     send('key x');
     await state('typing replaces selection', r => r.query === 'x' && r.field === 'x');
     send('query ');
-    const empty = await state('empty focused search', r => r.query === '' && r.field === '' && r.count > 8);
+    const empty = await state('empty focused search and restored browse results', r =>
+      r.query === '' && r.field === '' && r.count >= opened.items.length &&
+      opened.items.every((id, index) => r.items?.[index] === id));
     send('key right');
     await state('empty focused search moves grid selection', r => r.selected === empty.selected + 1 && r.field === '');
     send('query U+1F44B');
@@ -85,10 +85,25 @@ async function verify(appearance) {
     send('invoke');
     const tones = await state('selected glyph tones', r => r.depth > 1 && r.count >= 6);
     assert.ok(tones.visible);
+    assert.equal(tones.selectionBox, true);
     await capture('tones');
     send('key escape');
     await state('return to search', r => r.depth === 1 && r.query === 'U+1F44B');
-    console.log(appearance + ': real command and panel, immediate dismiss, ⌘A replacement, empty-search grid arrow, tones and return passed.');
+    const before = await state('outlines on by default', r => r.selectionBox === true && r.actions.includes('Hide Selection Boxes'));
+    send('key actions');
+    await state('Actions open', r => r.menuOpen);
+    send('menuQuery Selection Boxes');
+    await state('filtered Actions menu', r => r.menuQuery === 'Selection Boxes' && r.menuOpen);
+    send('key return');
+    const hidden = await state('Hide Selection Boxes from Actions', r =>
+      !r.menuOpen && r.selectionBox === false && r.actions.includes('Show Selection Boxes'));
+    assert.equal(hidden.query, before.query);
+    assert.equal(hidden.selected, before.selected);
+    const preferenceFile = join(home, 'Library/Application Support/UniMagic/Library/personalization-v1.json');
+    assert.equal(JSON.parse(readFileSync(preferenceFile, 'utf8')).browsePreferences.showSelectionBoxes, false);
+    send('key selectionBoxes');
+    await state('keyboard shortcut restores outlines', r => r.selectionBox === true && r.selected === before.selected);
+    console.log(appearance + ': native Actions toggle, persisted preference, shortcut, tones, dismissal, paging and query editing passed.');
   } finally {
     helper.stdin.end();
     const timer = setTimeout(() => helper.kill(), 3000);

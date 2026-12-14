@@ -1,7 +1,5 @@
 import AppKit
 
-/// The separately signed picker renders the command. Its input pipe is also a
-/// lifetime lease: closing it stops the helper, including when this app crashes.
 @MainActor final class PickerProcess {
   static private(set) var isBusy = false
   private let destination = DesktopPaste()
@@ -30,6 +28,12 @@ import AppKit
       }
       try input.write(contentsOf: Data((command + "\n").utf8))
     } catch { handleError(error.localizedDescription) }
+  }
+
+  /// Starts the helper without showing it, so the first ⌃⌘Space after login opens as fast as the next.
+  func prepare() {
+    guard child == nil else { return }
+    do { try start() } catch { handleError(error.localizedDescription) }
   }
 
   func stop() {

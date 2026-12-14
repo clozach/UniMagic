@@ -9,7 +9,6 @@ import {releaseCapabilities,groupsForTarget,requireSameCapabilities,requireProfi
 const cache=join(homedir(),'Library/Developer/Xcode/UserData/Provisioning Profiles');
 const requestedTargets=keyboard=>SIGNING_TARGETS.filter(target=>keyboard||target.key!=='keyboard');
 
-/** Exact decoded identifiers only; originals remain in the attempt archive. */
 export async function preserveProfiles(attempt,io={}){
  const archive=join(attempt,'original-profiles');mkdirSync(archive,{recursive:true});const saved=[];
  const identifiers=requestedTargets(io.keyboard).map(target=>TEAM+'.'+BUNDLE+target.suffix);
@@ -21,7 +20,6 @@ export async function preserveProfiles(attempt,io={}){
  return {saved,evacuate:()=>{for(const item of saved)renameSync(item.path,item.backup+'.held');},restore:()=>{for(const item of saved)if(!existsSync(item.path))copyFileSync(item.backup,item.path);}};
 }
 
-/** A minimal local build requests only the shipped targets; never installed. */
 export function provisioningProject(folder,{keyboard=false,capabilities}={}){
  const capability=releaseCapabilities(capabilities),sharing=capability.kind==='unimagic-sharing';
  if(sharing&&!keyboard)throw Error('Shared UniMagic release requires its keyboard');
@@ -90,7 +88,6 @@ ${keyboard?'      - target: ProfileKeyboard\n        embed: true\n':''}  Profile
 ${keyboardTarget}`);
 }
 
-/** Caller owns the maintenance lock. An auth failure restores cached originals. */
 export async function renewProfiles(attempt,{keyboard=false,capabilities,...io}={}){
  const capability=releaseCapabilities(capabilities);
  const execute=io.run??run,project=join(attempt,'profile-project');provisioningProject(project,{keyboard,capabilities:capability});

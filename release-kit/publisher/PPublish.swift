@@ -1,7 +1,6 @@
 import Foundation
 
 extension Candidate {
-    /// Publication never invokes test/build/export scripts: only the approved frozen bytes.
     func publish(root: URL, running: String, approvedDigest: String, approvedReceipt: String) throws -> [String: Any] {
         try verify(running: running, approvedDigest: approvedDigest, approvedReceipt: approvedReceipt)
         Command.logPath = folder.appendingPathComponent("publication.log")
@@ -16,12 +15,12 @@ extension Candidate {
         guard let preparedBaseline = record["baseline"] as? String else { throw PublisherError("The candidate has no publication baseline.") }
         let isInitial = PublisherProduct.current.allowInitialRelease && latest.tag.isEmpty &&
             preparedBaseline.hasPrefix("unreleased:") && isObjectID(String(preparedBaseline.dropFirst("unreleased:".count)))
-        // Only an initial resume may provisionally cross a changed main baseline;
-        // the clone/tag/frozen-tree proof below must then establish its ownership.
         guard latest.baseline == preparedBaseline || isInitial else {
             throw PublisherError("The public release changed after this candidate was prepared. Prepare and review a fresh candidate.", recovery: "prepare")
         }
         let tag = "v\(version)"
+        Telemetry.begin("sign")
+        let signature = PublisherProduct.current.signsReleases ? try ReleaseSigning.signature(for: self, root: root) : nil
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("clipedge-publish-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
         Telemetry.begin("clone")
@@ -54,13 +53,11 @@ extension Candidate {
         guard latest.baseline == preparedBaseline else {
             throw PublisherError("The public source changed after preparation; it is not this frozen initial candidate.", recovery: "prepare")
         }
-        // Only a resume may find this version's tag already public; anything else is an interrupted publish.
         if let tagged { try PublicSource.refuseInterrupted(tag, tagged: tagged, head: previousHead, at: work) }
         Telemetry.begin("stage")
-        // The commit sits on the current public HEAD, so contributor commits stay in history.
         try PublicSource.stage(source, into: work, sourceDigest: sourceDigest)
         try Command.run("git", ["commit", "--quiet", "-m", "\(PublisherProduct.current.name) \(version)"], at: work)
-        try PublicSource.requireContained(candidate: "HEAD", head: previousHead, release: latest, at: work)
+        try PublicSource.requireContained(candidate: "HEAD", head: previousHead, release: latest, vault: root, at: work)
         try Command.run("git", ["tag", tag], at: work)
         try verify(running: running, approvedDigest: approvedDigest, approvedReceipt: approvedReceipt)
         guard try PublishedRelease.latest().baseline == latest.baseline else {
@@ -73,7 +70,6 @@ extension Candidate {
         }
         let pushedCommit = try Command.text("git", ["rev-parse", "HEAD"], at: work)
         let pushedTree = try Command.text("git", ["rev-parse", "HEAD^{tree}"], at: work)
-        // A draft stays out of the latest-release feed until all assets are attached.
         Telemetry.begin("upload")
         let existing = try? jsonObject(Command.run("gh", ["api", "repos/\(PublishedRelease.repository)/releases/tags/\(tag)"], quiet: true))
         if let existing {
@@ -86,10 +82,12 @@ extension Candidate {
             }
             guard extraArchives.isEmpty else { throw PublisherError("The draft contains an unexpected app archive. Review that draft before publishing; no public release was changed.") }
             try Command.run("gh", ["release", "upload", tag, archive.path, folder.appendingPathComponent("SHA256SUMS").path,
-                                   folder.appendingPathComponent(PublisherProduct.current.manifestName).path, "--repo", PublishedRelease.repository, "--clobber"])
+                                   folder.appendingPathComponent(PublisherProduct.current.manifestName).path] + (signature.map { [$0.path] } ?? [])
+                                   + ["--repo", PublishedRelease.repository, "--clobber"])
         } else {
         try Command.run("gh", ["release", "create", tag, archive.path, folder.appendingPathComponent("SHA256SUMS").path,
-                                folder.appendingPathComponent(PublisherProduct.current.manifestName).path, "--repo", PublishedRelease.repository,
+                                folder.appendingPathComponent(PublisherProduct.current.manifestName).path] + (signature.map { [$0.path] } ?? [])
+                                + ["--repo", PublishedRelease.repository,
                                 "--verify-tag", "--draft", "--title", "\(PublisherProduct.current.name) \(version)",
                                 "--notes-file", folder.appendingPathComponent("notes.md").path])
         }
@@ -104,6 +102,7 @@ extension Candidate {
         guard unchanged else {
             throw PublisherError("Another release or source advance appeared. This candidate remains a draft and was not offered as an automatic update.")
         }
+        if signature != nil { try ReleaseSigning.requireUploaded(tag: tag, manifest: folder.appendingPathComponent(PublisherProduct.current.manifestName)) }
         try Command.run("gh", ["release", "edit", tag, "--repo", PublishedRelease.repository, "--draft=false", PublishedRelease.promotionFlag,
                                 "--title", "\(PublisherProduct.current.name) \(version)", "--notes-file", folder.appendingPathComponent("notes.md").path])
         Telemetry.begin("confirm")
@@ -113,12 +112,12 @@ extension Candidate {
         guard confirmed.tag == tag, confirmed.fingerprint == running, confirmed.archiveSHA256 == approvedDigest else {
             throw PublisherError("The public result did not match the approved candidate. Recheck the release before taking another action.")
         }
+        guard confirmed.signed || !PublisherProduct.current.signsReleases else {
+            throw PublisherError("The release is public, but its signature could not be confirmed, so updated copies will refuse it. Recheck the release before taking another action.")
+        }
         return publishedResult(confirmed, digest: approvedDigest)
     }
 
-    /// treeDigest omits hidden build state by design. A resume additionally
-    /// compares EVERY tracked git path, mode and blob so hidden/contributor files
-    /// cannot make a different commit masquerade as the frozen candidate.
     private func matchesFrozenGitTree(at work: URL) throws -> Bool {
         var expected: [String: String] = [:]
         var files = try ContentIdentity.files(at: source)

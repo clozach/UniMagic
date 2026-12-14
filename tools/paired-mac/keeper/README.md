@@ -1,6 +1,8 @@
 # Paired-Mac delivery and frozen signing renewal
 
-The existing `keeper.mjs` remains PowWorm’s renewal entry point. Its frozen-release policy, extension set and paused notification behavior are preserved. The paired device identifier now comes from private `native-device.json` (`{"identifier":"…"}`) under the keeper state root, or an explicit `UNIMAGIC_DEVICE_ID` environment value; it is not embedded in source. A missing legacy configuration stops with an error.
+For a confirmed fresh Amaanah installation, run `node keeper.mjs install --app /absolute/path/to/signed/PowWorm.app --bootstrap`. Use this only after confirming the previous app and its data were intentionally removed if a release was registered before. The command requires fresh signing and absent app metadata under the shared install lock. It retains any earlier frozen release and saved-file snapshots. It records the new release only after reading back its bundle, version, build and installation URL. If a device install was attempted and verification fails, inspect the attempt listed under `bootstrapAttempt` in `keeper.mjs status`. A reviewed install can be adopted using `keeper.mjs adopt --app <frozen app from bootstrap-intent.json>` once the phone reports the matching version and build.
+
+The existing `keeper.mjs` remains Amaanah’s renewal entry point. Its frozen-release policy, extension set and paused notification behavior are preserved. The paired device identifier now comes from private `native-device.json` (`{"identifier":"…"}`) under the keeper state root, or an explicit `UNIMAGIC_DEVICE_ID` environment value; it is not embedded in source. A missing legacy configuration stops with an error.
 
 `product-cli.mjs` is the standalone, explicitly configured delivery entry point. `products.mjs` supplies UniMagic’s identities; `--config /private/product.json` supplies another operator’s own team, certificate, App Group, extension set, private state and shared lock. New users need matching Apple profiles for their device. There is no paid enrollment or credential collection. All source/profile bootstrap, renewal and installation actions use the shared maintenance lock.
 
@@ -8,10 +10,17 @@ The existing `keeper.mjs` remains PowWorm’s renewal entry point. Its frozen-re
 node product-cli.mjs provision-profiles
 node product-cli.mjs sign --app /private/Unimagic.app
 node product-cli.mjs install --app /private/signed/Unimagic.app --bootstrap
+node product-cli.mjs adopt --app /private/signed/Unimagic.app
 node product-cli.mjs check-updates --trusted-app /Applications/UniMagic.app
 node product-cli.mjs renew
 node product-cli.mjs status
 ```
+
+Read `status` to see whether the last verified signing expiry is still valid. If Xcode reports an expired or missing Apple Account session, renewal saves an authentication hold and stops before installation. The scheduled and Mac app checks honor this hold, including `renew --force`. After signing back in to the existing Apple Account in Xcode, run `node product-cli.mjs resume-auth`, then `node product-cli.mjs renew`. Verify `status` shows healthy with a new expiry and the same version and build.
+
+A transient error saves a six-hour backoff. A missing or changed frozen artifact, changed installed identity, or uncertain installation result stops renewal, feature-update checks and operator installs for review. Each installation records its intent before the OS install begins, after its final consent check where applicable. Interruption or failure to save the verified receipt leaves the last verified frozen release and receipt registered and blocks another install. Inspect the saved attempt before any installation. The CLI returns renewal failures as JSON on stderr with a nonzero exit and includes the registered expiry when known.
+
+`adopt` is the reviewed way out of an installation hold (`needs_review` or `installing`): for example, when the phone finished installing but its reply never reached the Mac. Under the shared lock it requires a held state, a signed app newer than the registered release, a phone reporting that same version and build, and saved files that match the held attempt's `saved-before` snapshot. It compares against a `saved-after*` snapshot already retained in that attempt, or takes one if none exists. Only when every check passes does it write a receipt and register the release as healthy; any failure leaves the hold untouched. It installs nothing. Do not clear a hold by editing `state.json`.
 
 `provision-profiles` uses `xcodebuild -allowProvisioningUpdates` with the existing Xcode account to request profiles for the app, keyboard and Controls extension. It does not install or launch anything. `sign` uses exact valid cached profiles; an unavailable account/profile is an explicit bootstrap limitation. `--bootstrap` requires an absent destination; subsequent explicitly authorized operator upgrades use `--operator`. Signing renewal only re-signs the registered frozen release; it does not discover a new version or use feature-update consent. Near expiry it requests fresh profiles, retaining the originals if authentication fails. The portable Mac app may check frozen signing every six hours, independently of feature-update consent. Al’s additional vault `renew-unimagic` task checks every fifteen minutes, including while the Mac app is closed. Both call the same idempotent `renew` path and share the installation/build lock; neither discovers a feature release or sends phone alerts. The existing `renew-powworm` task remains separate.
 
@@ -50,3 +59,7 @@ This copies only changed keyboard files while their destination still matches th
     node keeper.mjs retire-keyboard --app <signed-PowWorm16.app> --transfer-receipt <catch-up-receipt.json>
 
 The installer requires the registered build-15 identity, checks the transferred history against the standalone database and archives the retired keyboard and shared container. It verifies surviving PowWorm files after installation before registering build 16 for renewal. The ordinary install command refuses the transition. For rollback, retain the private attempt, reintroduce the old keyboard in a higher, deliberately supported build, and restore its archived stores only after comparing the destination. Never uninstall PowWorm to roll back. Independent paired-Mac UniMagic updates still use the standalone product configuration.
+
+### Shelf Lens
+
+The [Shelf Lens driver](../../../shelf-lens/renewal.md) uses the shared product keeper with one app target, no extensions, corpus or App Group, and separate private storage. Enrollment requires an exact signed hash and an installed identity matching the original installation URL. The app-only configuration is restricted to Shelf Lens. UniMagic retains its own keyboard, corpus and sharing checks.

@@ -1,5 +1,3 @@
-// Supported signing capabilities are part of a frozen release, not a global
-// upgrade switch. Renewing an older release must never add shared containers.
 export const UNIMAGIC_GROUP = 'group.com.clozach.amaanah.unimagic';
 export const ISOLATED_CAPABILITIES = Object.freeze({kind:'isolated'});
 
@@ -14,7 +12,6 @@ export function groupsForTarget(capabilities,key,appGroup=UNIMAGIC_GROUP) {
  return value.kind==='unimagic-sharing'&&['app','keyboard'].includes(key)?[value.appGroup]:[];
 }
 
-/** Inputs come from actual signed entitlements, never from project settings. */
 export function inspectCapabilities(targets,appGroup=UNIMAGIC_GROUP) {
  const groups=new Map();let keyboardFullAccess=false;
  for(const {key,entitlements,fullAccess} of targets){

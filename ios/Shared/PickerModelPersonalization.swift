@@ -1,11 +1,29 @@
 import Foundation
 
 extension PickerModel {
+    var showsSelectionBoxes: Bool { preferences.showSelectionBoxes ?? true }
+
+    func setShowSelectionBoxes(_ shown: Bool) {
+        worker?.setShowSelectionBoxes(shown) { [weak self] result in
+            Task { @MainActor in
+                switch result {
+                case .success(let snapshot):
+                    self?.change {
+                        $0.preferences.showSelectionBoxes = snapshot.preferences.showSelectionBoxes
+                        if let warning = snapshot.warning { $0.message = warning }
+                    }
+                case .failure(let error): self?.message = String(describing: error)
+                }
+            }
+        }
+    }
+
     func samples(for categoryID: String) async -> [BrowseOccurrence] {
         guard let worker, let category = categories.first(where: { $0.id == categoryID }) else { return [] }
-        return await withCheckedContinuation { continuation in worker.samples(category: category) { continuation.resume(returning: $0) } }
+        return await withCheckedContinuation { continuation in worker.samples(category: category, collection: collectionsBySection[categoryID]) { continuation.resume(returning: $0) } }
     }
     func refreshConfiguration() {
+        reloadCollections()
         guard let worker else { return }
         worker.refresh(usage: data.learning.usage) { [weak self] result in
             Task { @MainActor in
@@ -24,23 +42,13 @@ extension PickerModel {
         }
     }
     func setCategoryEnabled(_ id: String, enabled: Bool) {
-        guard categories.contains(where: { $0.id == id }), let worker else { return }
+        guard categories.contains(where: { $0.id == id }) else { return }
         guard canEditCategoryVisibility else { message = "Choose visible categories in the app."; return }
-        worker.setCategoryEnabled(id, enabled: enabled, usage: data.learning.usage) { [weak self] result in
-            Task { @MainActor in self?.applyPreferencesResult(result) }
-        }
+        applyCollectionEdit(.preference(.visibility(id, enabled)), route: .edit)
     }
     func setCategoryExemplar(_ id: String, exemplar: CategoryExemplar?) {
-        guard categories.contains(where: { $0.id == id }), let worker else { return }
-        worker.setCategoryExemplar(id, exemplar: exemplar, usage: data.learning.usage) { [weak self] result in
-            Task { @MainActor in self?.applyPreferencesResult(result) }
-        }
-    }
-    private func applyPreferencesResult(_ result: Result<PickerWorkerSnapshot, Error>) {
-        switch result {
-        case .success(let snapshot): apply(snapshot); ensureSectionLoaded(selectedCategoryID)
-        case .failure(let error): message = String(describing: error)
-        }
+        guard categories.contains(where: { $0.id == id }) else { return }
+        applyCollectionEdit(.preference(.exemplar(id, exemplar)), route: .edit)
     }
 
     func picked(_ item: PickerGlyphItem, symbol: String? = nil, destination: (String) -> Void, feedback: String) {
@@ -48,12 +56,15 @@ extension PickerModel {
     }
     func picked(_ shown: Glyph, symbol: String? = nil, origin: BrowseOrigin? = nil, destination: (String) -> Void, feedback: String) {
         let exact = symbol ?? shown.symbol, now = Date().timeIntervalSince1970
-        // A toned pick (🧘🏻‍♀️) learns under its own id, so a word can mean that tone.
         let glyph = shown.picked(symbol: exact)
         destination(exact)
         pickRevision += 1
         let next = data.learning.pick(query: query, hexseq: glyph.id, symbol: exact, at: now)
-        change { if next.learned != $0.learning.learned { $0.undo = $0.learning }; $0.learning = next }
+        if next.learned != data.learning.learned {
+            learningEditIndex = categoryEdits.reserve()
+            change { $0.undo = $0.learning }
+        }
+        change { $0.learning = next }
         persistLearning(success: feedback + " " + exact)
         let source = origin ?? (detailSelection?.glyph.id == shown.id ? detailSelection?.origin : nil)
         let event = PickHistoryEvent(glyphID: glyph.id, symbol: exact, occurredAt: now * 1_000,
@@ -67,10 +78,12 @@ extension PickerModel {
         guard !term.isEmpty, term.count <= 64, term.unicodeScalars.allSatisfy({ CharacterSet.letters.union(.whitespaces).contains($0) }) else {
             message = "Use a word or phrase of letters"; return
         }
+        learningEditIndex = categoryEdits.reserve()
         change { $0.undo = $0.learning; $0.learning = $0.learning.teach(term: term, hexseq: glyph.id) }
         persistLearning(success: "Learned “\(term)”")
     }
     func forget(_ term: String, glyph: Glyph) {
+        learningEditIndex = categoryEdits.reserve()
         change { $0.undo = $0.learning; $0.learning = $0.learning.unlearn(term: term, hexseq: glyph.id) }
         persistLearning(success: "Forgot “\(term)”")
     }

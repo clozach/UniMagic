@@ -1,6 +1,5 @@
 import Foundation
 
-/// Metadata stays lightweight; occurrence pages remain in SQLite until requested.
 public struct BrowseCategory: Identifiable, Equatable, Sendable, Decodable {
     public let id: String
     public let title: String
@@ -16,6 +15,11 @@ public struct BrowseCategory: Identifiable, Equatable, Sendable, Decodable {
     public var isUtility: Bool { if case .utility = source { return true }; return false }
     public var isRecent: Bool { source == .utility(.recents) }
 
+    public var collectionID: String? {
+        if case .collection(let id) = source { return id }
+        return nil
+    }
+
     private enum CodingKeys: String, CodingKey { case id, title, source, defaultEnabled, defaultExemplar, orderKey, memberCount, membership }
     public enum Utility: String, Codable, Sendable { case recents, frequent }
     public enum Membership: String, Decodable, Sendable {
@@ -28,8 +32,8 @@ public struct BrowseCategory: Identifiable, Equatable, Sendable, Decodable {
         }
     }
     public enum Source: Equatable, Sendable, Decodable {
-        case curatedSet(String), legacyRanges([ClosedRange<UInt32>]), unichar(String), block(String, UInt32), utility(Utility)
-        private enum Keys: String, CodingKey { case kind, set, ranges, referenceID, block, startScalar, utility }
+        case curatedSet(String), unichar(String), block(String, UInt32), utility(Utility), collection(String)
+        private enum Keys: String, CodingKey { case kind, set, referenceID, block, startScalar, utility }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             switch try c.decode(String.self, forKey: .kind) {
@@ -37,10 +41,6 @@ public struct BrowseCategory: Identifiable, Equatable, Sendable, Decodable {
             case "unichar-observed": self = .unichar(try c.decode(String.self, forKey: .referenceID))
             case "unicode-block": self = .block(try c.decode(String.self, forKey: .block), try c.decode(UInt32.self, forKey: .startScalar))
             case "utility": self = .utility(try c.decode(Utility.self, forKey: .utility))
-            case "legacy-ranges":
-                let ranges = try c.decode([[UInt32]].self, forKey: .ranges)
-                guard ranges.allSatisfy({ $0.count == 2 && $0[0] <= $0[1] && $0[1] <= 0x10FFFF }) else { throw NativeStoreError.invalidDocument("Invalid category scalar range") }
-                self = .legacyRanges(ranges.map { $0[0]...$0[1] })
             default: throw NativeStoreError.invalidDocument("Unknown category source")
             }
         }
@@ -66,7 +66,6 @@ public enum BrowseItemCount: Equatable, Sendable { case known(Int), unknown; pub
 public enum BrowseCursor: Equatable, Sendable {
     case offset(Int)
     case history(cursor: String?, position: Int)
-    /// A jump inside the same frozen history traversal, relative to a known page boundary.
     case historySeek(after: String, boundary: Int, position: Int)
 }
 public struct BrowsePage: Sendable {
@@ -96,7 +95,19 @@ public struct BrowseContextTarget: Identifiable, Sendable {
 }
 
 public enum BrowseNavigationTarget: Identifiable, Sendable {
-    case section(UUID, categoryID: String), occurrence(UUID, BrowseContextTarget)
-    public var id: UUID { switch self { case .section(let id, _), .occurrence(let id, _): return id } }
-    public var categoryID: String { switch self { case .section(_, let id): return id; case .occurrence(_, let target): return target.categoryID } }
+    case section(UUID, categoryID: String)
+    case occurrence(UUID, BrowseContextTarget)
+    case restoreViewport(UUID, BrowseContextTarget, rowOffset: CGFloat)
+
+    public var id: UUID {
+        switch self {
+        case .section(let id, _), .occurrence(let id, _), .restoreViewport(let id, _, _): return id
+        }
+    }
+    public var categoryID: String {
+        switch self {
+        case .section(_, let id): return id
+        case .occurrence(_, let target), .restoreViewport(_, let target, _): return target.categoryID
+        }
+    }
 }

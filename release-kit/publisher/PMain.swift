@@ -27,6 +27,7 @@ struct PublisherMain {
             guard let running = options["--running-fingerprint"], validFingerprint(running) else { throw PublisherError("A valid running-build fingerprint is required.") }
             switch command {
             case "status": emit(sourceStatus(root: root, running: running))
+            case "rebuild": emit(try Rebuild.run(root: root, running: running))
             case "prepare":
                 Telemetry.start("prepare", progressFile: options["--progress-file"], root: root)
                 let reply = try Candidate.prepare(root: root, running: running).json
@@ -41,7 +42,7 @@ struct PublisherMain {
                 let reply = try Candidate.load(id, under: root, approvedReceipt: receipt).publish(root: root, running: running, approvedDigest: digest, approvedReceipt: receipt)
                 Telemetry.finish()
                 emit(reply)
-            default: throw PublisherError("Use status, prepare, or publish with an explicitly approved frozen candidate.")
+            default: throw PublisherError("Use status, rebuild, prepare, or publish with an explicitly approved frozen candidate.")
             }
         } catch {
             var result: [String: Any] = ["kind": "error", "message": String(describing: error)]

@@ -14,6 +14,7 @@ struct PublishedRelease {
     let page: String
     let archiveSHA256: String?
     let archiveName: String
+    var signed = false
 
     static func latest() throws -> PublishedRelease {
         let product = PublisherProduct.current
@@ -51,8 +52,6 @@ struct PublishedRelease {
         }
         let version = String(tag.hasPrefix("v") ? tag.dropFirst() : Substring(tag))
         _ = try VersionNumber(version)
-        // Asked by tag name, GitHub's trees endpoint answers with the tagged *commit's* id in "sha".
-        // Resolve the commit and its real tree explicitly, then list that tree by its own id.
         let tagged = try jsonObject(Command.run("gh", ["api", "repos/\(repository)/commits/\(tag)"], quiet: true))
         guard let commitSHA = tagged["sha"] as? String, isObjectID(commitSHA),
               let treeSHA = ((tagged["commit"] as? [String: Any])?["tree"] as? [String: Any])?["sha"] as? String,
@@ -62,16 +61,12 @@ struct PublishedRelease {
               let entries = tree["tree"] as? [[String: Any]] else { throw PublisherError("The public source listing was incomplete.") }
         var blobs: [String: String] = [:]
         for entry in entries {
-            // GitHub recursive listings include directory nodes as well as files.
-            // Prefix-based products match those paths too; only actual tree nodes
-            // may be skipped. Selected links/submodule commits must still fail.
             if entry["type"] as? String == "tree", entry["mode"] as? String == "040000" { continue }
             guard let path = entry["path"] as? String, ContentIdentity.included(path) else { continue }
             guard entry["type"] as? String == "blob", ["100644", "100755"].contains(entry["mode"] as? String ?? ""),
                   let sha = entry["sha"] as? String else { throw PublisherError("A public build input was not a regular file.") }
             blobs[path] = sha
         }
-        // Download counts are activity, not a competing release.
         let assets = (release["assets"] as? [[String: Any]] ?? []).map { asset in
             asset.filter { ["id", "name", "size", "digest", "updated_at"].contains($0.key) }
         }
@@ -85,15 +80,21 @@ struct PublishedRelease {
         }
         let archiveDigest = archive["digest"] as? String
         let fingerprint = try ContentIdentity.fingerprint(blobs)
+        var signed = false
         if releaseAssets.contains(where: { $0["name"] as? String == PublisherProduct.current.manifestName }) {
-            let manifest = try jsonObject(Command.run("gh", ["release", "download", tag, "--repo", repository,
-                                                            "--pattern", PublisherProduct.current.manifestName, "--output", "-"], quiet: true))
-            guard manifest["schema"] as? Int == 1, manifest["algorithm"] as? String == ContentIdentity.algorithm,
+            let manifestBytes = try Command.run("gh", ["release", "download", tag, "--repo", repository,
+                                                       "--pattern", PublisherProduct.current.manifestName, "--output", "-"], quiet: true)
+            let manifest = try jsonObject(manifestBytes)
+            let archiveName = URL(fileURLWithPath: PublisherProduct.current.archive(version)).lastPathComponent
+            guard [1, ReleaseSignature.schema].contains(manifest["schema"] as? Int ?? 0), manifest["algorithm"] as? String == ContentIdentity.algorithm,
                   manifest["version"] as? String == version, manifest["fingerprint"] as? String == fingerprint,
                   let digest = manifest["archiveSHA256"] as? String, validFingerprint(digest),
-                  archiveDigest == "sha256:\(digest)", archive["name"] as? String == URL(fileURLWithPath: PublisherProduct.current.archive(version)).lastPathComponent else {
+                  archiveDigest == "sha256:\(digest)", archive["name"] as? String == archiveName,
+                  manifest["schema"] as? Int == 1 || (manifest["product"] as? String == product.bundleIdentifier
+                      && manifest["archiveName"] as? String == archiveName && manifest["archiveBytes"] as? Int == archive["size"] as? Int) else {
                 throw PublisherError("The public release manifest, source and app archive do not agree.")
             }
+            signed = try verifiedSignature(manifest: manifestBytes, tag: tag, assets: releaseAssets)
         } else {
             guard ["v2.0.0", "v2.1.0", "v2.3.0"].contains(tag) else {
                 throw PublisherError("The public release has no content manifest. A match cannot be established.")
@@ -102,12 +103,21 @@ struct PublishedRelease {
         return PublishedRelease(version: version, tag: tag, fingerprint: fingerprint,
                                 commit: commitSHA, tree: treeSHA, baseline: baseline, page: page,
                                 archiveSHA256: archiveDigest?.hasPrefix("sha256:") == true ? String(archiveDigest!.dropFirst(7)) : nil,
-                                archiveName: archive["name"] as! String)
+                                archiveName: archive["name"] as! String, signed: signed)
     }
 
-    /// A first publication advances main itself before GitHub has a latest
-    /// release. Accept that advance only while main AND the release tag still
-    /// name the exact reviewed source commit/tree. A draft is not a latest release.
+    private static func verifiedSignature(manifest: Data, tag: String, assets: [[String: Any]]) throws -> Bool {
+        let product = PublisherProduct.current
+        guard assets.contains(where: { $0["name"] as? String == product.signatureName }) else { return false }
+        guard let text = product.updateSigningKey, let key = Data(base64Encoded: text) else { return false }
+        let signature = try Command.run("gh", ["release", "download", tag, "--repo", repository,
+                                               "--pattern", product.signatureName, "--output", "-"], quiet: true)
+        guard signature.count <= ReleaseSignature.signatureLimit, ReleaseSignature.isValid(signatureAsset: signature, for: manifest, key: key) else {
+            throw PublisherError("The public release's signature does not match this product's publisher key.")
+        }
+        return true
+    }
+
     func matchesInitialCandidate(preparedBaseline: String, tag candidateTag: String,
                                  commit candidateCommit: String, tree candidateTree: String) throws -> Bool {
         let prefix = "unreleased:"
@@ -144,9 +154,14 @@ func sourceStatus(root: URL, running: String) -> [String: Any] {
         var value = latest.json
         value["runningFingerprint"] = running
         value["sourceMatchesRunning"] = local == running
-        // Equality answers what is running. Unbuilt edits do not make the running copy different.
         value["kind"] = latest.fingerprint == running ? "equal" : (local == running ? "different" : "rebuildRequired")
-        if local != running { value["message"] = "The source changed after this app was built. Rebuild and try it before preparing a release." }
+        if value["kind"] as? String == "different", let next = try? releaseVersion(root: root, latest: latest.version) {
+            value["nextVersion"] = next
+        }
+        if local != running {
+            value["message"] = "The source changed after this app was built. Rebuild and try it before preparing a release."
+            if PublisherProduct.current.rebuild != nil { value["canRebuild"] = true }
+        }
         return value
     } catch {
         return ["kind": "unknown", "message": "The published version could not be checked. No match has been established.",
@@ -154,5 +169,14 @@ func sourceStatus(root: URL, running: String) -> [String: Any] {
     }
 }
 
-/// A full 40-hex Git object id, as GitHub reports commits and trees.
+func releaseVersion(root: URL, latest: String) throws -> String {
+    try releaseVersion(source: String(contentsOf: root.appendingPathComponent("VERSION"), encoding: .utf8), latest: latest)
+}
+
+func releaseVersion(source: String, latest: String) throws -> String {
+    let current = try VersionNumber(source.trimmingCharacters(in: .whitespacesAndNewlines))
+    let prior = try VersionNumber(latest)
+    return current > prior ? current.description : prior.nextPatch
+}
+
 func isObjectID(_ value: String) -> Bool { value.count == 40 && value.allSatisfy { $0.isHexDigit && !$0.isUppercase } }

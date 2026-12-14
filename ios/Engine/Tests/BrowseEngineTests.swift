@@ -17,7 +17,7 @@ struct BrowseTestCorpus: Decodable {
 func runBrowseEngineTests(engine: GlyphSearch, inventoryURL: URL, corpusURL: URL) throws {
     let inventory = try JSONDecoder().decode(BrowseTestInventory.self, from: Data(contentsOf: inventoryURL))
     let corpus = try JSONDecoder().decode(BrowseTestCorpus.self, from: Data(contentsOf: corpusURL))
-    expect(engine.categories.count == 354, "Complete 354-destination catalogue")
+    expect(engine.categories.count == 347, "Every shared category present")
     expect(engine.categories.map(\.id) == inventory.categories.map(\.id), "Stable catalogue order/identity")
     expect(engine.categories.first(where: { !$0.isUtility })?.id == "set:Emojis", "Emoji leads ordinary categories")
     expect(engine.categories.first { $0.id == "set:Emojis" }?.symbol.utf8.elementsEqual("🐻‍❄️".utf8) == true, "Exact polar-bear exemplar")
@@ -41,23 +41,14 @@ func runBrowseEngineTests(engine: GlyphSearch, inventoryURL: URL, corpusURL: URL
                 if let name = entry.name { expect(item.glyph.name == name, "Observed name retained") }
             }
         } else {
-            var matching = corpus.records.filter { record in
+            let matching = corpus.records.filter { record in
                 switch category.source {
                 case .curatedSet(let set): return record.set == set
                 case .block(let block, _): return record.set == "Other Glyphs" && record.block == block
-                case .legacyRanges(let ranges): return record.symbol.unicodeScalars.first.map { scalar in ranges.contains { $0.contains(scalar.value) } } ?? false
-                case .utility, .unichar: return false
+                case .utility, .unichar, .collection: return false
                 }
             }
-            if category.id == "legacy:Music" {
-                func rank(_ r: BrowseTestCorpus.Record) -> Int { let cp = r.symbol.unicodeScalars.first!.value; return (0x2669...0x266F).contains(cp) ? 0 : ((0x1D100...0x1D1FF).contains(cp) ? 1 : 2) }
-                matching.sort { rank($0) == rank($1) ? $0.order < $1.order : rank($0) < rank($1) }
-            }
-            expect(actual.map { $0.glyph.id } == matching.map(\.hexseq), "SQL matches independent scalar/set/block filter \(category.id)")
-            if category.id == "legacy:Music", let last = actual.last {
-                let context = engine.contexts(for: last.glyph, origin: last.origin).first!
-                expect(context.position == last.position && context.occurrenceID == last.id, "Numeric range/rank context position")
-            }
+            expect(actual.map { $0.glyph.id } == matching.map(\.hexseq), "SQL matches independent set/block filter \(category.id)")
         }
         var sampleOffset = 0, actualSamples: [BrowseOccurrence] = []
         repeat {
@@ -91,5 +82,5 @@ func runBrowseEngineTests(engine: GlyphSearch, inventoryURL: URL, corpusURL: URL
     expect(engine.contexts(for: textSun).contains { target in
         guard case .exactOccurrence = target.match else { return false }; return target.glyph.symbol.utf8.elementsEqual("☀︎".utf8)
     }, "Text-style presentation has exact occurrence context")
-    print("Browse: \(occurrences) full occurrences across352 collections/blocks,6825 exact samples, all39694 records reachable; range/binding, duplicate/context and presentation checks pass")
+    print("Browse: \(occurrences) full occurrences across 345 collections/blocks,6825 exact samples, all39694 records reachable; range/binding, duplicate/context and presentation checks pass")
 }

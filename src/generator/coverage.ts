@@ -192,7 +192,6 @@ export function runCoverage(
   };
 }
 
-/** Human-readable PASS/FAIL summary for the build log. */
 export function formatCoverage(r: CoverageReport): string {
   const lines: string[] = [];
   lines.push(`Coverage: ${r.pass ? "PASS ✅" : "FAIL ❌"}  (records: ${r.recordCount})`);
@@ -237,5 +236,4 @@ export function formatCoverage(r: CoverageReport): string {
   return lines.join("\n");
 }
 
-/** Convenience type re-export for tests. */
 export type { CorpusRecord };

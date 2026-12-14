@@ -1,7 +1,6 @@
 import Foundation
 import zlib
 
-/// Synthetic ZIP records and a bounded URL protocol; no network or user data.
 @main enum ArchiveSecurityTests {
     static var assertions = 0
     static func check(_ condition: @autoclosure () -> Bool, _ name: String) {
@@ -71,7 +70,6 @@ import zlib
         refuses("overlapping payload ranges",overlap)
         var gap=valid; gap.insert(0,at:payloadEnd);set(&gap,gap.count-6,payloadEnd+1)
         refuses("hidden unaccounted data",gap)
-        // Stored payload lying about expansion is rejected independently of CRC.
         refuses("lying stored size",zip(payload:Data(repeating:1,count:10_000),expanded:1))
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zip-security-"+UUID().uuidString)
         try FileManager.default.createDirectory(at:folder.appendingPathComponent("Test.app"),withIntermediateDirectories:true)
@@ -82,7 +80,6 @@ import zlib
         process.arguments=["-q","-r","deflated.zip","Test.app"]; try process.run(); process.waitUntilExit()
         var deflated=try Data(contentsOf:folder.appendingPathComponent("deflated.zip"))
         try UpdateArchiveValidation.validate(deflated,bundleName:"Test.app"); assertions += 1
-        // Rewrite declared sizes in both headers, leaving the compressed bomb intact.
         var cursor=0
         while cursor+46<deflated.count {
             let signature=Array(deflated[cursor..<cursor+4])

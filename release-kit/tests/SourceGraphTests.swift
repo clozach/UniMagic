@@ -16,8 +16,6 @@ struct SourceGraphTests {
         }
         try write("{}", source.appendingPathComponent("release-product.json"))
         try write("original source", source.appendingPathComponent("App.swift"))
-        // Excluded REGULAR entries must not make DirectoryEnumerator skip a
-        // later required directory; exercise native enumerator ordering.
         for index in 0..<40 {
             try write("derived",source.appendingPathComponent("skip-\(index).js"))
             try write("required",source.appendingPathComponent("required-\(index)/input.txt"))

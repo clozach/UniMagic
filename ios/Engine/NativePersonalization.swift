@@ -32,6 +32,7 @@ public struct BrowsePreferences: Codable, Equatable, Sendable {
     public var schemaVersion = 1
     public var catalogueRevision: String
     public var categoryVisibility: [String: Bool] = [:]
+    public var showSelectionBoxes: Bool?
     public var exemplarOverrides: [String: CategoryExemplar] = [:]
     public var appliedMigrations: [String] = []
     public init(catalogueRevision: String) { self.catalogueRevision = catalogueRevision }
@@ -81,7 +82,6 @@ public struct PickHistoryEvent: Codable, Equatable, Sendable {
     public init(eventID: String = UUID().uuidString, glyphID: String, symbol: String, occurredAt: Double?, provenance: HistoryProvenance, origin: BrowseOrigin? = nil) {
         self.eventID = eventID; self.glyphID = glyphID; self.symbol = symbol; self.occurredAt = occurredAt; self.provenance = provenance; self.origin = origin
     }
-    // Null is meaningful on the wire: a snapshot does not invent a past date.
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(eventID, forKey: .eventID); try c.encode(glyphID, forKey: .glyphID); try c.encode(symbol, forKey: .symbol)

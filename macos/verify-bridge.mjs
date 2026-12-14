@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Synthetic end-to-end desktop bridge acceptance; never opens the personal library. */
 import {spawn,spawnSync} from 'node:child_process';
 import {mkdtempSync,rmSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -12,7 +11,7 @@ const iterator=createInterface({input:child.stdout})[Symbol.asyncIterator]();
 let id=0;
 async function request(op,args={}) {child.stdin.write(JSON.stringify({op,requestID:++id,...args})+'\n');const {value,done}=await iterator.next();assert(!done,'Bridge exited');const envelope=JSON.parse(value);assert(!envelope.error,envelope.error);return envelope.result;}
 try {
- const categories=await request('categories');assert.equal(categories.length,354);
+ const categories=await request('categories');assert.equal(categories.length,347);
  assert.equal((await request('list',{category:'recents'})).records.length,0);
  const x=await request('list',{query:'x'});assert(x.records.some(r=>r.symbol==='x'));
  for(const query of ['xr','x-r'])assert((await request('list',{query})).records.some(r=>r.symbol==='🩻'));
@@ -33,5 +32,5 @@ try {
  const bad=join(library,'malformed');mkdirSync(bad);writeFileSync(join(bad,'personalization-v1.json'),'broken');
  const failed=spawnSync('macos/build/UniMagic.app/Contents/Resources/node',['macos/build/bridge.cjs'],{env:{...process.env,UNIMAGIC_LIBRARY:bad},encoding:'utf8',timeout:5000});
  assert.equal(failed.status,1);assert(failed.stderr.length<2200,'Startup diagnostics must stay bounded and never dump the corpus');
- console.log('Native bridge acceptance passed:354 categories, empty defaults, literal/prefix/codepoint search, encodings, teach/unlearn, exact history, variants, visibility.');
+ console.log('Native bridge acceptance passed:347 categories, empty defaults, literal/prefix/codepoint search, encodings, teach/unlearn, exact history, variants, visibility.');
 } finally {child.stdin.end();await new Promise(resolve=>child.once('exit',resolve));rmSync(library,{recursive:true,force:true});}

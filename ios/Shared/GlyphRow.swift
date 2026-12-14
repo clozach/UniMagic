@@ -17,14 +17,14 @@ struct GlyphRow: View {
             ForEach(items) { item in
                 let glyph = item.glyph
                 let label = GlyphDisplay.label(glyph)
+                let shape = GlyphDisplay.showsShape(glyph.symbol)
                 Button { model.picked(item, destination: destination, feedback: host.inserts ? "Inserted" : "Copied") } label: {
-                    Text(label)
-                        .font(label == glyph.symbol || label.hasPrefix("◌") ? .system(size: 30) : .caption)
-                        .lineLimit(1).minimumScaleFactor(0.15)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                    GlyphFaceView(text: label, font: shape ? GlyphDisplay.font(for: glyph.symbol, size: 30) : .preferredFont(forTextStyle: .caption1),
+                                  outlined: shape && model.showsSelectionBoxes)
+                        .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(GlyphTileStyle())
                 .disabled(model.isLoading && !model.query.isEmpty)
                 .accessibilityLabel(glyph.name)
                 .accessibilityIdentifier("glyph-" + glyph.id)

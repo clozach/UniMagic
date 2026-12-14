@@ -1,6 +1,5 @@
 import Foundation
 
-/// Exact source occurrences lead; canonical variants keep their selected copy string.
 extension GlyphSearch {
     public func contexts(for glyph: Glyph, origin: BrowseOrigin? = nil) -> [BrowseContextTarget] {
         var byCategory: [String: BrowseContextTarget] = [:]
@@ -19,16 +18,7 @@ extension GlyphSearch {
         if let orderText = rows("SELECT ord FROM glyphs WHERE id=?", [glyph.id]).first?.first, let order = Int(orderText) {
             for category in categories where category.membership == .sourceRule && belongs(glyph, to: category) {
                 let rule = browseRule(category)
-                let before: String
-                var parameters = rule.parameters
-                if category.id == "legacy:Music" {
-                    let scalar = glyph.symbol.unicodeScalars.first?.value ?? 0
-                    let rank = (0x2669...0x266F).contains(scalar) ? 0 : ((0x1D100...0x1D1FF).contains(scalar) ? 1 : 2)
-                    let expression = "CASE WHEN unicode(g.symbol) BETWEEN 9833 AND 9839 THEN 0 WHEN unicode(g.symbol) BETWEEN 119040 AND 119295 THEN 1 ELSE 2 END"
-                    before = "(\(expression) < ? OR (\(expression)=? AND g.ord<?))"
-                    parameters += [.integer(rank), .integer(rank), .integer(order)]
-                } else { before = "g.ord<?"; parameters.append(.integer(order)) }
-                let position = Int(boundRows("SELECT count(*) FROM glyphs g WHERE (\(rule.predicate)) AND \(before)", parameters).first?.first ?? "") ?? 0
+                let position = Int(boundRows("SELECT count(*) FROM glyphs g WHERE (\(rule.predicate)) AND g.ord<?", rule.parameters + [.integer(order)]).first?.first ?? "") ?? 0
                 let original = self.glyph(id: glyph.id)
                 let exact = original?.symbol.utf8.elementsEqual(glyph.symbol.utf8) == true
                 byCategory[category.id] = BrowseContextTarget(categoryID: category.id, occurrenceID: category.id + ":full:" + glyph.id,
@@ -53,10 +43,7 @@ extension GlyphSearch {
         switch category.source {
         case .curatedSet(let set): return glyph.set == set
         case .block(let block, _): return glyph.set == "Other Glyphs" && glyph.block == block
-        case .legacyRanges(let ranges):
-            guard let scalar = glyph.symbol.unicodeScalars.first?.value else { return false }
-            return ranges.contains { $0.contains(scalar) }
-        case .unichar, .utility: return false
+        case .unichar, .utility, .collection: return false
         }
     }
 }

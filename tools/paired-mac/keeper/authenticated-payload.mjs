@@ -6,8 +6,6 @@ import {plist} from './artifact.mjs';
 import {requireProduct} from './products.mjs';
 import {requireSafeZip} from './zip-safety.mjs';
 
-/** The trusted, locally installed Mac app's designated requirement is the pin.
- * A release page, URL, downloaded manifest or hash alone is not an authority. */
 export async function authenticatedPayload(product,{trustedMacApp,candidateMacApp,workspace,macBundle='com.clozach.unimagic.mac'},io={}){
  requireProduct(product);const execute=io.run??run;
  if(resolve(trustedMacApp)===resolve(candidateMacApp))throw Error('Candidate requires independent installed Mac trust anchor');

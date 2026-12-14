@@ -1,7 +1,6 @@
 import AppKit
 
 extension UpdateController.Environment {
-    /// Wires the updater to the running app. Only the test fixture passes a different bundle name.
     @MainActor
     static func live(bundle: Bundle = .main, support: URL, archiveBundleName: String? = nil, configuration: ReleaseConfiguration = .clipEdge,
                      isBusy: @escaping () -> Bool, saveBeforeQuit: @escaping () -> Bool,
@@ -15,6 +14,8 @@ extension UpdateController.Environment {
             folderWritable: { FileManager.default.isWritableFile(atPath: target.deletingLastPathComponent().path) },
             preservesMaintainerBuild: configuration.preservesMaintainerBuild(info: bundle.infoDictionary ?? [:]))
         let session = UpdateFetcher.session()
+        let trust = ReleaseTrust(key: PublisherKey.parse(bundle.infoDictionary?[configuration.infoPrefix + ReleaseSignature.infoKeySuffix]),
+                                 bundleIdentifier: identifier)
         let verify: (URL) throws -> Void = { candidate in
             try UpdateVerifier.check(candidate, satisfies: UpdateVerifier.requirementOfRunningApp())
             if configuration.stableArchiveTemplate != nil { try UpdateVerifier.requireSupportedMac(candidate) }
@@ -22,7 +23,7 @@ extension UpdateController.Environment {
         return UpdateController.Environment(
             productName: configuration.productName, runningVersion: version, availability: availability, support: support,
             fetchRelease: { feed in
-                try await UpdateFetcher.release(feed: feed, runningVersion: version.description, session: session, productName: configuration.productName, stableArchiveTemplate: configuration.stableArchiveTemplate)
+                try await UpdateFetcher.release(feed: feed, runningVersion: version.description, session: session, productName: configuration.productName, stableArchiveTemplate: configuration.stableArchiveTemplate, trust: trust)
             },
             fetchApp: { release, folder in
                 try await UpdateFetcher.app(for: release, bundleName: archiveBundleName ?? configuration.archiveBundleName, runningVersion: version.description,
@@ -46,8 +47,6 @@ extension UpdateController.Environment {
             })
     }
 
-    /// Protected maintainer copies and source releases remain inert. Only a permitted, validated maintainer
-    /// capability can add its separate, fixed GitHub feed without hiding Publish.
     static func feedText(info: [String: Any], configuration: ReleaseConfiguration = .clipEdge,
                          fileExists: (String) -> Bool = FileManager.default.isReadableFile) -> String? {
         guard !configuration.preservesMaintainerBuild(info: info) else { return nil }
@@ -59,7 +58,6 @@ extension UpdateController.Environment {
         return feed
     }
 
-    /// Beside the clipboard history, outside the app, so it survives each update.
     static var defaultSupport: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("ClipEdge/Updates", isDirectory: true)

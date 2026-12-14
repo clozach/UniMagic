@@ -7,3 +7,5 @@ xcrun swiftc -swift-version 5 "$kit/RKUpdateModel.swift" "$kit/RKUpdateArchiveVa
 "$fixture/archive-tests"
 xcrun swiftc -swift-version 5 "$kit"/RK*.swift "$kit/tests/MaintainerFeedTests.swift" -o "$fixture/maintainer-tests"
 "$fixture/maintainer-tests"
+xcrun swiftc -swift-version 5 "$kit"/RK*.swift "$kit/tests/SignatureTests.swift" -o "$fixture/signature-tests"
+"$fixture/signature-tests"

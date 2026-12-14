@@ -2,7 +2,10 @@ import Foundation
 
 extension NativePersonalizationStore {
     public func readPreferences() throws -> BrowsePreferences { try locked { try preferences().value } }
-    public func setCategoryEnabled(_ categoryID: String, enabled: Bool) throws -> BrowsePreferences {
+    public func setShowSelectionBoxes(_ shown: Bool) throws -> BrowsePreferences {
+        try updatePreferences { $0["showSelectionBoxes"] = shown }
+    }
+    public func setCategoryEnabled(_ categoryID: String, enabled: Bool?) throws -> BrowsePreferences {
         guard !categoryID.isEmpty else { throw NativeStoreError.invalidDocument("Empty category ID") }
         return try updatePreferences { raw in
             var map = raw["categoryVisibility"] as? [String: Any] ?? [:]; map[categoryID] = enabled; raw["categoryVisibility"] = map

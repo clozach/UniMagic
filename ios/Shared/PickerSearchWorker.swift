@@ -8,7 +8,6 @@ struct PickerWorkerSnapshot: Sendable {
     let warning: String?
 }
 
-/// One background queue owns both SQLite connections and visibility-file access.
 final class PickerSearchWorker: @unchecked Sendable {
     private struct Configuration {
         let databaseURL: URL; let directory: URL; let host: HistoryHost
@@ -57,10 +56,13 @@ final class PickerSearchWorker: @unchecked Sendable {
     func contexts(glyph: Glyph, origin: BrowseOrigin?, completion: @escaping @Sendable ([BrowseContextTarget]) -> Void) {
         perform({ $0.engine.contexts(for: glyph, origin: origin) }) { result in completion((try? result.get()) ?? []) }
     }
-    func samples(category: BrowseCategory, completion: @escaping @Sendable ([BrowseOccurrence]) -> Void) {
-        perform({ $0.engine.browseSamples(category: category, limit: 6).items }) { result in completion((try? result.get()) ?? []) }
+    func samples(category: BrowseCategory, collection: GlyphCollection? = nil, completion: @escaping @Sendable ([BrowseOccurrence]) -> Void) {
+        perform({ session in
+            if let collection { return session.engine.collectionPage(collection, offset: 0, limit: 6).items }
+            return session.engine.browseSamples(category: category, limit: 6).items
+        }) { result in completion((try? result.get()) ?? []) }
     }
-    func page(category: BrowseCategory, cursor: BrowseCursor, usage: [UsageEntry], completion: @escaping @Sendable (Result<BrowsePage, Error>) -> Void) {
+    func page(category: BrowseCategory, collection: GlyphCollection? = nil, cursor: BrowseCursor, usage: [UsageEntry], completion: @escaping @Sendable (Result<BrowsePage, Error>) -> Void) {
         perform({ session in
             if category.isRecent {
                 let cursorValue: String?, position: Int, skip: Int
@@ -80,20 +82,33 @@ final class PickerSearchWorker: @unchecked Sendable {
                                   startOffset: position, totalCount: .known(try store.historyCount()))
             }
             guard case .offset(let offset) = cursor else { throw NativeStoreError.invalidCursor }
+            if let collection { return session.engine.collectionPage(collection, offset: offset) }
             return session.engine.browsePage(category: category, usage: usage, offset: offset)
         }, completion: completion)
     }
-    func setCategoryEnabled(_ id: String, enabled: Bool, usage: [UsageEntry], completion: @escaping @Sendable (Result<PickerWorkerSnapshot, Error>) -> Void) {
+    func setShowSelectionBoxes(_ shown: Bool, completion: @escaping @Sendable (Result<PickerWorkerSnapshot, Error>) -> Void) {
         perform({ session in
             guard session.host == .nativeApp, !session.visibility.isReader else { throw NativeStoreError.readOnly }
-            _ = try session.store.get().setCategoryEnabled(id, enabled: enabled)
-            return self.snapshot(session, usage: usage)
+            _ = try session.store.get().setShowSelectionBoxes(shown)
+            return self.snapshot(session)
         }, completion: completion)
     }
-    func setCategoryExemplar(_ id: String, exemplar: CategoryExemplar?, usage: [UsageEntry], completion: @escaping @Sendable (Result<PickerWorkerSnapshot, Error>) -> Void) {
+    func setPreference(_ change: CategoryPreference, usage: [UsageEntry],
+                       completion: @escaping @Sendable (Result<(PickerWorkerSnapshot, CategoryPreference), Error>) -> Void) {
         perform({ session in
-            _ = try session.store.get().setCategoryExemplar(id, exemplar: exemplar)
-            return self.snapshot(session, usage: usage)
+            let store = try session.store.get()
+            let old = try store.readPreferences()
+            let prior: CategoryPreference
+            switch change {
+            case .visibility(let id, let visible):
+                guard session.host == .nativeApp, !session.visibility.isReader else { throw NativeStoreError.readOnly }
+                prior = .visibility(id, old.categoryVisibility[id])
+                if prior != change { _ = try store.setCategoryEnabled(id, enabled: visible) }
+            case .exemplar(let id, let exemplar):
+                prior = .exemplar(id, old.exemplarOverrides[id])
+                if prior != change { _ = try store.setCategoryExemplar(id, exemplar: exemplar) }
+            }
+            return (self.snapshot(session, usage: usage), prior)
         }, completion: completion)
     }
     func record(_ event: PickHistoryEvent, completion: @escaping @Sendable (Result<Void, Error>) -> Void) {
@@ -114,7 +129,6 @@ final class PickerSearchWorker: @unchecked Sendable {
             do { count = .known(try store.historyCount()) } catch { warn(error) }
             do {
                 let local = try store.readPreferences()
-                // A rejected visibility mirror must not discard readable local personalization.
                 preferences = local
                 preferences = try effectiveVisibility(local, access: session.visibility)
                 try publishVisibility(local, access: session.visibility)

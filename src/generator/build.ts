@@ -22,6 +22,7 @@ import { loadConfusables } from "./sources/confusables.js";
 import { loadEmotif } from "./sources/emotif.js";
 import { merge } from "./merge.js";
 import { buildRelationsAndFinalize } from "./relations.js";
+import { applyColors, COLOR_FONT, type ColorReport } from "./colors.js";
 import { runCoverage, formatCoverage, type CoverageReport } from "./coverage.js";
 import type { SeedData } from "./sources/seeds.js";
 import type { EmotifData } from "./sources/emotif.js";
@@ -42,10 +43,10 @@ export interface GenerateResult {
     emotifWired: number;
     emotifResolvedLoose: number;
     ucdExcluded: Record<string, number>;
+    colors: ColorReport;
   };
 }
 
-/** Load every source, run the merge recipe, and finalize the corpus. */
 export async function generateCorpus(): Promise<GenerateResult> {
   const [ucd, confus] = await Promise.all([loadUcd(), loadConfusables()]);
   const emoji = loadEmojibase();
@@ -55,12 +56,12 @@ export async function generateCorpus(): Promise<GenerateResult> {
   const merged = merge(ucd, emoji, seeds, emotif);
   const records = buildRelationsAndFinalize(merged.drafts, confus);
 
-  // Enrich with emojibase's canonical shortcode (canonicity signal for search).
   const shortcodes = loadShortcodes();
   for (const r of records) {
     const sc = shortcodes.get(r.hexseq);
     if (sc) r.primaryShortcode = sc;
   }
+  const colors = applyColors(records);
 
   const build =
     `UCD-${manifest.unicode} / emojibase-${manifest.emojibase} / ` +
@@ -79,11 +80,10 @@ export async function generateCorpus(): Promise<GenerateResult> {
       emotifWired: merged.emotifWired,
       emotifResolvedLoose: merged.emotifResolvedLoose,
       ucdExcluded: ucd.excluded,
+      colors,
     },
   };
 }
-
-// ── reporting ────────────────────────────────────────────────────────────────
 
 function countBy<T>(items: T[], key: (t: T) => string | undefined): Map<string, number> {
   const m = new Map<string, number>();
@@ -172,6 +172,9 @@ async function main(): Promise<void> {
   console.log(
     `UCD excluded: ${Object.entries(gen.meta.ucdExcluded).map(([k, v]) => `${k}=${v}`).join(", ")}`,
   );
+  const { colored, removed, unmatched } = gen.meta.colors;
+  console.log(`Colours (${COLOR_FONT}): ${colored} glyphs; ${removed} contradicted colour words removed`);
+  if (unmatched.length) throw new Error(`Colours listed for unknown glyphs: ${unmatched.join(", ")}`);
   if (gen.emotif.available) {
     console.log(
       `Emotif wired: ${gen.meta.emotifWired} entries (${gen.meta.emotifResolvedLoose} via ZWJ-loose)`,
@@ -192,9 +195,6 @@ async function main(): Promise<void> {
     return;
   }
 
-  // Write both artifacts away from the project, then atomically move them into
-  // place only after coverage passes. An interrupted/failed generation leaves
-  // the prior corpus usable.
   const staging = mkdtempSync(join(tmpdir(), "unimagic-corpus-"));
   const stagedJson = join(staging, basename(OUTPUT));
   const stagedGzip = join(staging, basename(OUTPUT_GZ));

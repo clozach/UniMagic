@@ -2,8 +2,9 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {withProductLock} from './product-delivery.mjs';
+import {requireNoPreservationHold,installProductWithPreservation} from './product-maintenance.mjs';
 import {readJSON,atomicJSON,readMaintenance,saveMaintenance} from './state.mjs';
-import {device,installedApp,installAndVerify} from './device.mjs';
+import {device,installedApp} from './device.mjs';
 import {readUpdateConsent,requireUpdateAuthority} from './update-consent.mjs';
 import {authenticatedPayload} from './authenticated-payload.mjs';
 import {signProduct} from './product-signing.mjs';
@@ -14,7 +15,6 @@ import {requireSafeZip} from './zip-safety.mjs';
 const repo='clozach/UniMagic',api='https://api.github.com/repos/'+repo+'/releases?per_page=12';
 const DAY=86400000;
 
-/** The legacy /latest must continue serving the app that can run on macOS 14–15. */
 export function officialStableRelease(rows) {
  if(!Array.isArray(rows)||rows.length>12)throw Error('Invalid or oversized GitHub release list');
  let newest;
@@ -64,11 +64,10 @@ async function writePhoneStatus(product,workspace,status,io){
  await(io.device??device)(['copy','to','--domain-type','appDataContainer','--domain-identifier',product.bundle,'--source',file,'--destination','Library/Application Support/paired-mac-update-status-v1.json'],io);
 }
 
-/** Called by the Mac app's local timer. Current phone policy is the authority;
- * no feed request/download occurs while OFF without a new phone check request.
- * Checks when OFF report availability, never grant installation permission. */
 export async function checkProductUpdates(product,{trustedMacApp,manual=false,io={}}={}){
  return withProductLock(product,async(attempt,commandIO)=>{
+  const maintenance=readMaintenance(product.home);
+  requireNoPreservationHold(maintenance);
   const fresh=()=> (io.readConsent??readUpdateConsent)(product,join(attempt,'consent-'+randomUUID()),commandIO);
   const consent=await fresh();if(consent.kind!=='read')return {kind:'waiting',message:consent.reason};
   const policy=consent.policy,statePath=join(product.home,'feed-state.json'),saved=readJSON(statePath,{});
@@ -80,7 +79,6 @@ export async function checkProductUpdates(product,{trustedMacApp,manual=false,io
   try{
    const release=await(io.githubRelease??githubRelease)(commandIO),current=await(io.installedApp??installedApp)(commandIO);
    if(!current)throw Error('Standalone UniMagic is not installed; first installation requires explicit bootstrap');
-   // A status-only check still authenticates the candidate before announcing it.
    const candidate=await(io.downloadRelease??downloadRelease)(release,attempt,commandIO);
    const payload=await(io.payload??authenticatedPayload)(product,{trustedMacApp,candidateMacApp:candidate,workspace:join(attempt,'payload')},commandIO);
    if(payload.manifest.version!==release.version)throw Error('Published tag and signed release version differ');
@@ -91,8 +89,8 @@ export async function checkProductUpdates(product,{trustedMacApp,manual=false,io
    const signed=await(io.sign??signProduct)(product,payload.app,join(attempt,'signed'),commandIO);
    const captured=await(io.capture??captureRelease)(signed.app,{home:product.home,...commandIO});
    const beforeInstall=async()=>{const value=await fresh();requireUpdateAuthority(value);if(value.policy.revision!==policy.revision)throw Error('Your update choice changed; waiting for a fresh check');};
-   const previousRelease=readMaintenance(product.home).release;
-   const verification=await(io.install??installAndVerify)(captured.app,captured,join(attempt,'install'),{...commandIO,allowUpgrade:true,previousRelease,beforeInstall});
+   const previousRelease=maintenance.release;
+   const verification=await installProductWithPreservation(product,captured.app,captured,attempt,{...commandIO,allowUpgrade:true,previousRelease,beforeInstall});
    captured.installedURL=verification.installedURL;captured.installedAt=Date.now();
    const receipt=join(attempt,'receipt.json');atomicJSON(receipt,{release:captured,verification,finishedAt:Date.now()});
    saveMaintenance({kind:'healthy',release:captured,verification,receipt,summary:'Published UniMagic installed; data verified.'},product.home);

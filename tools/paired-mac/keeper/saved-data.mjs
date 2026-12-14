@@ -6,9 +6,6 @@ const statePath = 'support/PowWorm/state.json';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const changed = detail => Error('Saved data changed during installation; backups retained, never overwrite newer data (' + detail + ')');
 
-// Compare JSON formatting without converting numbers to IEEE doubles. Numeric
-// spelling stays exact: even 1 -> 1.0 requires review. Duplicate decoded keys
-// are ambiguous and refused. Tags distinguish arrays/objects/strings/numbers.
 function jsonContent(bytes) {
   const text = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
   const string = /"(?:[^"\\\u0000-\u001f]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*"/y;
@@ -59,7 +56,6 @@ function jsonContent(bytes) {
   return JSON.stringify(result);
 }
 
-/** Read-only comparison of retained snapshots; never restores or rewrites data. */
 export function compareSavedData(before, after, beforeDirectory, afterDirectory) {
   const paths = Object.keys(before).sort();
   if (JSON.stringify(paths) !== JSON.stringify(Object.keys(after).sort())) throw changed('saved file inventory differs');

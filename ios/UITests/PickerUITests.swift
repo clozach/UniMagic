@@ -9,7 +9,6 @@ final class PickerUITests: XCTestCase {
     var keyboardName: String { hosted ? "UniMagic — PowWorm!, English" : "Unimagic, English" }
     override func setUp() { super.setUp(); continueAfterFailure = false }
 
-    /// Search in the app while its own extension is selected, rather than replacing it with English.
     func testOwnKeyboardKeepsAppResultsVisible() {
         launchPicker()
         let search = app.textFields["glyph-search"]
@@ -53,7 +52,6 @@ final class PickerUITests: XCTestCase {
         capture("own-keyboard-app-vertical-scroll")
     }
 
-    /// Sample an actual hittable glyph, excluding headers and the independently painted side index.
     private func tableInkRange(_ table: XCUIElement) -> Int {
         guard let glyph = table.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "glyph-"))
             .allElementsBoundByIndex.first(where: { $0.isHittable }) else { return 0 }
@@ -121,7 +119,7 @@ final class PickerUITests: XCTestCase {
         useSystemKeyboard()
         chooseAppCategory("unichar:Category-LetterlikeSymbolsAll", matching: "Letterlike")
         let table = app.tables["glyph-results"]
-        let pageTwo = table.buttons["glyph-339D"] // Inventory position100, after the former More boundary.
+        let pageTwo = table.buttons["glyph-339D"]
         for _ in 0..<20 where !pageTwo.isHittable {
             table.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.75))
                 .press(forDuration: 0.05, thenDragTo: table.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.35)))
@@ -151,9 +149,11 @@ final class PickerUITests: XCTestCase {
 
     func testKeyboardSearchAndInsert() {
         launchPicker()
-        XCTAssertTrue(app.buttons["Help"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Help"].firstMatch.tap()
-        let field = app.descendants(matching: .any)["keyboard-test-field"].firstMatch
+        if hosted { app.buttons["Help"].tap() } else {
+            app.buttons["add-to-collection"].tap()
+            app.buttons["Add to New Collection"].tap()
+        }
+        let field = app.descendants(matching: .any)[hosted ? "keyboard-test-field" : "new-collection-name"].firstMatch
         for _ in 0..<5 where !field.isHittable { app.swipeUp() }
         XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
         field.tap()
@@ -188,7 +188,6 @@ final class PickerUITests: XCTestCase {
         capture("keyboard-music")
         XCTAssertTrue(keyboardResults.buttons["glyph-1D11E"].waitForExistence(timeout: 10))
         capture("keyboard-music-clef")
-        // The inventory's exact insertion forms must survive canonical-ID reuse.
         chooseKeyboardCategory("unichar:Category-LetterlikeSymbolsAll", swipeLeft: false)
         keyboardResults.buttons["glyph-00A9"].tap()
         XCTAssertTrue(wait { self.scalars(field) == [0x00A9] }, app.debugDescription)
@@ -221,9 +220,11 @@ final class PickerUITests: XCTestCase {
 
     func testKeyboardCategorySelectionAndRecents() {
         launchPicker()
-        XCTAssertTrue(app.buttons["Help"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Help"].firstMatch.tap()
-        let field = app.descendants(matching: .any)["keyboard-test-field"].firstMatch
+        if hosted { app.buttons["Help"].tap() } else {
+            app.buttons["add-to-collection"].tap()
+            app.buttons["Add to New Collection"].tap()
+        }
+        let field = app.descendants(matching: .any)[hosted ? "keyboard-test-field" : "new-collection-name"].firstMatch
         for _ in 0..<5 where !field.isHittable { app.swipeUp() }
         XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
         field.tap()
@@ -248,7 +249,6 @@ final class PickerUITests: XCTestCase {
         useSystemKeyboard()
     }
 
-    /// Leaves a known exact string on the real simulator clipboard for independent pbpaste readback.
     func testToneChoiceCopiesOnlySelectedVariant() {
         launchPicker()
         useSystemKeyboard()
@@ -268,7 +268,6 @@ final class PickerUITests: XCTestCase {
         XCTAssertTrue(wait { self.app.staticTexts["glyph-status"].label == expected }, app.debugDescription)
     }
 
-    /// Leaves a known exact string on the real simulator clipboard for independent pbpaste readback.
     func testZExactAppCopy() {
         launchPicker()
         useSystemKeyboard()
@@ -325,8 +324,6 @@ final class PickerUITests: XCTestCase {
     }
 
     private func useSystemKeyboard() {
-        // Select the fixture keyboard explicitly; a missing extension AX subtree
-        // must not be mistaken for an already-selected system keyboard.
         let next = app.buttons["Next keyboard"].firstMatch
         guard next.waitForExistence(timeout: 2) else { return }
         next.press(forDuration: 1)

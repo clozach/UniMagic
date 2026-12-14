@@ -1,6 +1,5 @@
 import Foundation
 
-/// Bounded, occurrence-preserving pages over normalized membership and corpus rules.
 extension GlyphSearch {
     public func browsePage(category: BrowseCategory, usage: [UsageEntry] = [], offset: Int = 0, limit: Int = 100) -> BrowsePage {
         let size = max(1, min(limit, 100)), start = max(0, offset)
@@ -41,12 +40,7 @@ extension GlyphSearch {
         switch category.source {
         case .curatedSet(let set): return ("g.setname=?", [.text(set)], "g.ord")
         case .block(let block, _): return ("g.setname='Other Glyphs' AND json_extract(g.payload,'$.block')=?", [.text(block)], "g.ord")
-        case .legacyRanges(let ranges):
-            let predicate = ranges.map { _ in "unicode(g.symbol) BETWEEN ? AND ?" }.joined(separator: " OR ")
-            let parameters: [QueryValue] = ranges.flatMap { [.integer(Int($0.lowerBound)), .integer(Int($0.upperBound))] }
-            let order = category.id == "legacy:Music" ? "CASE WHEN unicode(g.symbol) BETWEEN 9833 AND 9839 THEN 0 WHEN unicode(g.symbol) BETWEEN 119040 AND 119295 THEN 1 ELSE 2 END,g.ord" : "g.ord"
-            return ("(" + (predicate.isEmpty ? "0" : predicate) + ")", parameters, order)
-        case .unichar, .utility: return ("0", [], "g.ord")
+        case .unichar, .utility, .collection: return ("0", [], "g.ord")
         }
     }
 
@@ -55,13 +49,13 @@ extension GlyphSearch {
         let fallback = symbol ?? id.split(separator: " ").compactMap { UInt32($0, radix: 16).flatMap(UnicodeScalar.init).map(String.init) }.joined()
         return Glyph(id: id, symbol: fallback.isEmpty ? "�" : fallback, name: "History character " + id, set: nil,
                      skinModifiable: false, entities: [], twins: [], related: [], block: nil, script: nil, age: nil,
-                     annotations: nil, genderVariants: nil, textPresentation: nil, skinVariants: [])
+                     annotations: nil, genderVariants: nil, textPresentation: nil, colors: nil, skinVariants: [])
     }
 
     func presentedGlyph(_ glyph: Glyph, symbol: String, name: String? = nil) -> Glyph {
         Glyph(id: glyph.id, symbol: symbol, name: name ?? glyph.name, set: glyph.set, skinModifiable: glyph.skinModifiable,
               entities: glyph.entities, twins: glyph.twins, related: glyph.related, block: glyph.block, script: glyph.script,
               age: glyph.age, annotations: glyph.annotations, genderVariants: glyph.genderVariants,
-              textPresentation: glyph.textPresentation, skinVariants: glyph.skinVariants)
+              textPresentation: glyph.textPresentation, colors: glyph.colors, skinVariants: glyph.skinVariants)
     }
 }

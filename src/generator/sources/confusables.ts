@@ -10,13 +10,11 @@ import { getCached } from "../fetch.js";
 import manifest from "../../../source-manifest.json";
 
 export interface Confusables {
-  /** source codepoint → prototype/skeleton string it maps to */
   map: Map<number, string>;
   sourceUrl: string;
   available: boolean;
 }
 
-/** Parse `SRC ; TGT TGT … ; TYPE # comment` data lines into a source→target map. */
 function parse(text: string): Map<number, string> {
   const map = new Map<number, string>();
   for (const line of text.split("\n")) {
@@ -27,7 +25,7 @@ function parse(text: string): Map<number, string> {
     const parts = body.split(";");
     if (parts.length < 2) continue;
     const srcHexes = parts[0].trim().split(/\s+/);
-    if (srcHexes.length !== 1) continue; // single-codepoint sources only
+    if (srcHexes.length !== 1) continue;
     const src = parseInt(srcHexes[0], 16);
     if (Number.isNaN(src)) continue;
     const targetCps = parts[1]
