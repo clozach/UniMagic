@@ -63,6 +63,7 @@ enum SingleCommandMain {
                 NSApp.appearance = NSAppearance(named: mode == "dark" ? .darkAqua : .aqua)
             }
             SingleCommandMain.reply("ready")
+            Task { await core.extensions.warmUp(SingleCommandMain.entry) }
             do {
                 for try await command in FileHandle.standardInput.bytes.lines {
                     switch command {

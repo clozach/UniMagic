@@ -23,7 +23,7 @@ index b236413..9dd8917 100644
              workingDirectory: supportDirectory.path,
              totalMemory: Double(info.physicalMemory),
 diff --git a/Tinycast/Features/Extensions/Service/ExtensionCatalog.swift b/Tinycast/Features/Extensions/Service/ExtensionCatalog.swift
-index 59b6662..b9f8bc9 100644
+index 5e917dd..aa83b3c 100644
 --- a/Tinycast/Features/Extensions/Service/ExtensionCatalog.swift
 +++ b/Tinycast/Features/Extensions/Service/ExtensionCatalog.swift
 @@ -114,23 +114,10 @@ enum ExtensionCatalog {
@@ -55,7 +55,7 @@ index 59b6662..b9f8bc9 100644
  
      /// GitHub's raw-file downloads lose mode bits, so restore runnable helper assets by content.
 diff --git a/Tinycast/Features/Extensions/Service/ExtensionHostBridge.swift b/Tinycast/Features/Extensions/Service/ExtensionHostBridge.swift
-index 3264b6b..94642f5 100644
+index 969d09b..c97379e 100644
 --- a/Tinycast/Features/Extensions/Service/ExtensionHostBridge.swift
 +++ b/Tinycast/Features/Extensions/Service/ExtensionHostBridge.swift
 @@ -239,11 +239,11 @@ final class ExtensionHostBridge: ExtensionHostAPI {
@@ -72,11 +72,137 @@ index 3264b6b..94642f5 100644
              }
              return nil
  
+diff --git a/Tinycast/Features/Extensions/Service/ExtensionManager.swift b/Tinycast/Features/Extensions/Service/ExtensionManager.swift
+index 002706b..5f9a689 100644
+--- a/Tinycast/Features/Extensions/Service/ExtensionManager.swift
++++ b/Tinycast/Features/Extensions/Service/ExtensionManager.swift
+@@ -20,6 +20,7 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
+     private(set) var updating: Set<String> = []
+     private(set) var menuBars: ExtensionMenuBarManager?
+     private(set) var state: ExtensionSessionState = .idle
++    private var isWarm = false
+     private(set) var running: ExtensionCommandRef?
+     /// The command waits on a browser sign-in; resetting the palette now would end it.
+     var isSigningIn: Bool { bridge.isSigningIn }
+@@ -441,7 +442,7 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
+         }
+ 
+         // Reading a few hundred KB of bundle is IO; keep it off the main actor.
+-        let code = await Task.detached(priority: .userInitiated) {
++        let code = isWarm ? " " : await Task.detached(priority: .userInitiated) {
+             (try? String(contentsOf: bundle, encoding: .utf8)) ?? ""
+         }.value
+         guard !code.isEmpty else {
+@@ -458,7 +459,36 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
+             launchContext: launchContext)
+ 
+         await runtime.start(
+-            session: session, code: code, file: bundle, mode: command.mode, context: context)
++            session: session, code: warmCode(code), file: bundle, mode: command.mode, context: context)
++    }
++
++    /// Loads the command once, before anyone asks for it, so the first open is as quick as the next.
++    func warmUp(_ entryID: String) async {
++        guard !isWarm, let reference = ExtensionCommandRef(entryID: entryID),
++            let owner = extensionNamed(reference.extensionName),
++            let command = owner.command(named: reference.commandName),
++            let bundle = owner.bundleURL(for: command) else { return }
++        let supportPath = ExtensionCatalog.supportPath(for: owner.manifest.name)
++        try? FileManager.default.createDirectory(at: supportPath, withIntermediateDirectories: true)
++        let source = await Task.detached(priority: .userInitiated) {
++            (try? String(contentsOf: bundle, encoding: .utf8)) ?? ""
++        }.value
++        guard !isWarm, running == nil, !source.isEmpty,
++            (try? await runtime.boot(config: .current(supportDirectory: supportPath))) != nil,
++            !isWarm, running == nil else { return }
++        let context = makeLaunchContext(
++            owner: owner, command: command, arguments: [:], supportPath: supportPath, launchType: .background)
++        let code = warmCode(source) + "\n;module.exports={default:()=>globalThis.__unimagic.warm()};"
++        let session = UUID().uuidString
++        await runtime.start(session: session, code: code, file: bundle, mode: .noView, context: context)
++        await runtime.endSession(session)
++    }
++
++    /// The loaded command stays in the JavaScript context between opens, so later opens only name it.
++    private func warmCode(_ source: String) -> String {
++        if isWarm { return "module.exports=globalThis.__unimagic;" }
++        isWarm = true
++        return source + "\n;globalThis.__unimagic=module.exports;"
+     }
+ 
+     private func makeLaunchContext(
+@@ -490,9 +520,13 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
+             return
+         }
+         self.sessionID = nil
+-        await runtime.stop(session: sessionID)
+-        // Discard the context outright, so nothing left behind reaches the next run.
+-        runtime.shutdown()
++        if case .failed = state {
++            await runtime.stop(session: sessionID)
++            runtime.shutdown()
++            isWarm = false
++        } else {
++            await runtime.endSession(sessionID)
++        }
+         storage.flush()
+         resetSessionState()
+     }
+diff --git a/Tinycast/Features/Extensions/Service/ExtensionRuntime.swift b/Tinycast/Features/Extensions/Service/ExtensionRuntime.swift
+index 1ee1502..8322cca 100644
+--- a/Tinycast/Features/Extensions/Service/ExtensionRuntime.swift
++++ b/Tinycast/Features/Extensions/Service/ExtensionRuntime.swift
+@@ -19,6 +19,10 @@ protocol ExtensionRuntimeDelegate: AnyObject {
+     func runtime(_ runtime: ExtensionRuntime, log level: String, message: String)
+ }
+ 
++/// JavaScriptCore schedules its own collections on a run loop, which a dispatch queue doesn't have.
++@_silgen_name("JSSynchronousGarbageCollectForDebugging")
++private func collectJavaScriptGarbage(_ context: JSContextRef?)
++
+ /// The one `JSContext` a command runs in; every touch is on `queue`, only values cross.
+ final class ExtensionRuntime: @unchecked Sendable {
+     private let queue: DispatchQueue
+@@ -26,6 +30,7 @@ final class ExtensionRuntime: @unchecked Sendable {
+     private var timers: [String: DispatchSourceTimer] = [:]
+     private var hostTasks: [String: Task<Void, Never>] = [:]
+     private var generation = UUID()
++    private nonisolated(unsafe) var runs = 0
+     private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+     private let nodeShims = ExtensionNodeShims()
+ 
+@@ -114,6 +119,7 @@ final class ExtensionRuntime: @unchecked Sendable {
+     ) async {
+         let payload = launchContext.jsonString()
+         await onQueue { context in
++            self.runs += 1
+             let compiled = context.objectForKeyedSubscript("__tinycast")
+             _ = compiled?.invokeMethod(
+                 "start",
+@@ -159,6 +165,18 @@ final class ExtensionRuntime: @unchecked Sendable {
+         queue.async { self.nodeShims.closeFiles() }
+     }
+ 
++    /// Ends one run but keeps the context and any save still on its way to disk.
++    func endSession(_ session: String) async {
++        await onQueue { context in
++            _ = context.objectForKeyedSubscript("__tinycast")?
++                .invokeMethod("stop", withArguments: [session])
++        }
++        queue.asyncAfter(deadline: .now() + 2) { [runs] in
++            guard runs == self.runs, let context = self.context else { return }
++            collectJavaScriptGarbage(context.jsGlobalContextRef)
++        }
++    }
++
+     private func onQueue(_ body: @escaping @Sendable (JSContext) -> Void) async {
+         await withCheckedContinuation { continuation in
+             queue.async {
 diff --git a/Tinycast/Features/Extensions/UI/ExtensionCoordinator.swift b/Tinycast/Features/Extensions/UI/ExtensionCoordinator.swift
-index 1a64723..6d30b08 100644
+index 5c0b6d5..1c97bad 100644
 --- a/Tinycast/Features/Extensions/UI/ExtensionCoordinator.swift
 +++ b/Tinycast/Features/Extensions/UI/ExtensionCoordinator.swift
-@@ -326,14 +326,13 @@ final class ExtensionCoordinator {
+@@ -293,14 +293,13 @@ final class ExtensionCoordinator {
      func popExtensionToRoot() {
          Task {
              await extensions.stop()
@@ -94,10 +220,10 @@ index 1a64723..6d30b08 100644
  
      // MARK: - Host callbacks, routed here so the manager never touches a window itself
 diff --git a/Tinycast/Features/HotKeys/Service/HotKeyManager.swift b/Tinycast/Features/HotKeys/Service/HotKeyManager.swift
-index 5c1d8a6..ccaa1e2 100644
+index f03ae74..1af0965 100644
 --- a/Tinycast/Features/HotKeys/Service/HotKeyManager.swift
 +++ b/Tinycast/Features/HotKeys/Service/HotKeyManager.swift
-@@ -182,7 +182,10 @@ final class HotKeyManager {
+@@ -183,7 +183,10 @@ final class HotKeyManager {
          }
      }
  

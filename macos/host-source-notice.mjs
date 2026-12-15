@@ -22,5 +22,5 @@ export function sealHostSource(app, identity) {
     'https://github.com/clozach/tinycast/tree/' + revision,
     '',
   ].join('\n'));
-  execFileSync('codesign', ['--force', '--sign', identity, helper], { stdio: 'inherit' });
+  execFileSync('codesign', ['--force', '--sign', identity, '--entitlements', join(macos, 'picker-host/PickerHost.entitlements'), helper], { stdio: 'inherit' });
 }

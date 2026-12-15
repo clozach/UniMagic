@@ -62,8 +62,13 @@ async function verify(appearance) {
     console.log(appearance + ': ' + opened.appearance);
     send('invoke');
     await state('untouched immediate repeat dismisses', r => !r.visible);
+    await delay(1000);
+    const pressed = performance.now();
     send('show');
     await state('reopen', r => r.visible && r.count > 8);
+    const reopened = Math.round(performance.now() - pressed);
+    assert.ok(reopened < 700, `Reopening took ${reopened} ms. The usual causes: the helper lost allow-jit, or it reloads the command on every open.`);
+    console.log(`${appearance}: reopened in ${reopened} ms, counting up to 200 ms of polling.`);
     send('query arrow');
     await state('query and rendered results', r => r.query === 'arrow' && r.actions?.some(s => /arrow/i.test(s)));
     await capture('picker');

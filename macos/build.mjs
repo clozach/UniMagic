@@ -35,4 +35,7 @@ configureMaintainer(root,app);
 const identity=process.env.SIGN_IDENTITY??'-';
 buildPickerHost(app,identity);
 sealHostSource(app,identity);
-run('codesign',['--force','--sign',identity,join(resources,'node')]);run('codesign',['--force','--sign',identity,app]);run('codesign',['--verify','--deep','--strict',app]);console.log(app);
+run('codesign',['--force','--sign',identity,join(resources,'node')]);run('codesign',['--force','--sign',identity,app]);run('codesign',['--verify','--deep','--strict',app]);
+// Without this permission macOS runs the picker's JavaScript uncompiled, and every open takes over 3 seconds.
+if(!execFileSync('codesign',['-d','--entitlements','-','--xml',join(app,'Contents/Helpers/PickerHost.app')],{encoding:'utf8'}).includes('com.apple.security.cs.allow-jit'))throw new Error('PickerHost lost its allow-jit permission while being signed.');
+console.log(app);

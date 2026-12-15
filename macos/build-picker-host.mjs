@@ -73,7 +73,7 @@ export function buildPickerHost(app, identity) {
       'Tinycast Picker Host, AGPL-3.0-or-later\nhttps://github.com/clozach/tinycast/tree/' + revision +
       '\nBuild recipe and modifications: https://github.com/clozach/UniMagic/tree/v' +
       readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim() + '/macos/picker-host\n');
-    run('codesign', ['--force', '--sign', identity, bundle]);
+    run('codesign', ['--force', '--sign', identity, '--entitlements', join(directory, 'PickerHost.entitlements'), bundle]);
   } finally {
     rmSync(work, {recursive: true, force: true});
   }

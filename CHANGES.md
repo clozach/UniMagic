@@ -1,8 +1,14 @@
 # UniMagic releases
 
+## 1.0.24
+
+### Mac
+
+- The picker opens at once again. In 1.0.23 every ⌃⌘Space took over 3 seconds before any glyph appeared; now it takes under a tenth of a second, and about a fifth the first time after UniMagic starts. 1.0.23's own copy of the picker was missing a macOS permission that lets its JavaScript run at full speed. It also reloaded everything on each open, and now loads once. It uses more memory for that, about 470 MB at rest where 1.0.23 used 170.
+
 ## 1.0.23
 
-Everything below is new since 1.0.4, the last public release.
+Everything below is new since 1.0.4, the public release before it.
 
 ### Mac and iPhone
 

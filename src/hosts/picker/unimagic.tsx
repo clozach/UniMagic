@@ -10,7 +10,7 @@ import { CategoryGrid, CategorySettings, categoryTitle, categoryIcon, categoryPi
 import { matchingTitles } from "../../core/collections";
 import { ManageCollection } from "./collections";
 import { openPersonalization, usePersonalization } from "./personalization";
-import { loadIndex } from "./corpus";
+import { loadedIndex, loadIndex } from "./corpus";
 import { inkOf } from "./coverage";
 import { loadCoverage, useCoverage, usePictures } from "./coverage-state";
 import { learnedData, openLearning, useLearning } from "./learning";
@@ -43,15 +43,24 @@ function ScopeDropdown({ model, value, onChange }: { model: DesktopBrowse | null
 
 const COLUMNS = 8;
 
+/** The first page as last seen, so the next open draws Recents at once and nothing shifts under the pointer. */
+let lastHistory: DesktopRecord[] = [];
+
+/** Run by the helper at startup, before the first open. */
+export function warm(): void {
+  const model = openPersonalization(loadIndex(), ensureMacLibrary());
+  model.contexts(model.canonical[0]);
+}
+
 export default function Unimagic() {
   const [file] = useState(() => ensureMacLibrary());
   const [launch] = useState(() => openLearning(file));
   const shared = useLearning();
-  const [index, setIndex] = useState<IndexBundle | null>(null);
+  const [index, setIndex] = useState<IndexBundle | null>(loadedIndex);
   const [query, setQuery] = useState("");
   const [scopeKey, setScopeKey] = useState("browse");
   const [limit, setLimit] = useState(200);
-  const [history, setHistory] = useState<DesktopRecord[]>([]);
+  const [history, setHistory] = useState<DesktopRecord[]>(() => lastHistory);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const historyInFlight = useRef(false);
@@ -60,7 +69,7 @@ export default function Unimagic() {
   const tone = useDefaultTone();
   useEffect(() => warnIfLearningOff(launch), [launch]);
   useEffect(() => void loadDefaultTone(), []);
-  useEffect(() => { const timer = setTimeout(() => setIndex(loadIndex()), 0); return () => clearTimeout(timer); }, []);
+  useEffect(() => { if (index) return; const timer = setTimeout(() => setIndex(loadIndex()), 0); return () => clearTimeout(timer); }, []);
   useEffect(() => {
     if (!model) return;
     void model.initialize().then(() => model.importLegacyUsage(learnedData(launch).usage)).catch(error => showToast({ style: Toast.Style.Failure, title: "Personalization unavailable", message: String(error) }));
@@ -72,6 +81,7 @@ export default function Unimagic() {
     try {
       const page = await model.history(after);
       const records = page.events.map(e => historyRecord(e, index));
+      if (!after) lastHistory = records;
       setHistory(previous => after ? [...previous, ...records] : records);
       setCursor(page.nextCursor);
     } catch (error) { void showToast({ style: Toast.Style.Failure, title: "Could not read history", message: String(error) }); }

@@ -80,7 +80,7 @@ export class DesktopBrowse {
   private listeners = new Set<() => void>();
   private entries = new Map<string, DesktopRecord[]>();
   private contextIndex: Map<string, { category: BrowseCategoryDefinition; record: DesktopRecord }[]> | null = null;
-  private canonical: CorpusRecord[];
+  readonly canonical: CorpusRecord[];
   private library: CollectionLibrary = library(null, []);
   undo: CollectionUndo | null = null;
   constructor(readonly index: IndexBundle, provider: PersonalizationProvider, private collectionFile?: PersonalizationProvider) {
